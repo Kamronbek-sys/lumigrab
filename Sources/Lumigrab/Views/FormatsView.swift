@@ -152,7 +152,7 @@ struct FormatsView: View {
                 return [f.resLabel, f.videoCodecName].compactMap { $0 }.joined(separator: " ")
             }
             let lang = f.language.flatMap { MediaNames.language($0) }
-            return [f.audioCodecName ?? "Audio", lang].compactMap { $0 }.joined(separator: " · ")
+            return [f.audioCodecName ?? L("audio"), lang].compactMap { $0 }.joined(separator: " · ")
         }
         return parts.joined(separator: " + ")
     }
