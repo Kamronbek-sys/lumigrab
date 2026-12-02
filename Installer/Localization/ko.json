@@ -1,0 +1,17 @@
+{
+  "ins.back": "뒤로",
+  "ins.bundleName": "Lumigrab 설치",
+  "ins.chooseLang": "언어 선택",
+  "ins.closingApp": "Lumigrab 종료 중…",
+  "ins.continue": "계속",
+  "ins.done": "Lumigrab이 설치되었습니다",
+  "ins.failed": "Lumigrab을 설치할 수 없습니다: %@",
+  "ins.install": "설치",
+  "ins.installing": "설치 중…",
+  "ins.langNote": "Lumigrab이 이 언어로 열립니다. 나중에 설정에서 변경할 수 있습니다.",
+  "ins.readyText": "Lumigrab이 응용 프로그램 폴더에 설치되고 바로 열립니다.",
+  "ins.readyTitle": "설치 준비 완료",
+  "ins.stillRunning": "Lumigrab이 아직 열려 있습니다. 종료한 후 다시 시도하십시오.",
+  "ins.tryAgain": "다시 시도",
+  "quit": "종료"
+}

@@ -1,0 +1,17 @@
+{
+  "ins.back": "Vissza",
+  "ins.bundleName": "Lumigrab telepítése",
+  "ins.chooseLang": "Válasszon nyelvet",
+  "ins.closingApp": "A Lumigrab bezárása…",
+  "ins.continue": "Tovább",
+  "ins.done": "A Lumigrab telepítve",
+  "ins.failed": "A Lumigrab telepítése nem sikerült: %@",
+  "ins.install": "Telepítés",
+  "ins.installing": "Telepítés…",
+  "ins.langNote": "A Lumigrab ezen a nyelven nyílik meg. Később a Beállításokban módosíthatja.",
+  "ins.readyText": "A Lumigrab az Alkalmazások mappába kerül, és azonnal megnyílik.",
+  "ins.readyTitle": "Készen áll a telepítésre",
+  "ins.stillRunning": "A Lumigrab még nyitva van. Lépjen ki belőle, és próbálja újra.",
+  "ins.tryAgain": "Újra",
+  "quit": "Kilépés"
+}

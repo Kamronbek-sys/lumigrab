@@ -53,17 +53,18 @@
 - macOS 14 Sonoma or later, Apple Silicon or Intel.
 - Internet connection. On first launch the app downloads its components (~150 MB, ~350 MB on disk) into `~/Library/Application Support/Lumigrab/`.
 
-## Installing a release build
+## Installing
 
-The app is not notarized by Apple, so macOS blocks it on first launch:
+Download `Lumigrab-<version>.dmg`, open it and run **Install Lumigrab**:
 
-1. Move `Lumigrab.app` to **Applications**.
-2. Open it, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+1. The installer opens in the Mac's language (or, when updating, in the language Lumigrab already uses); any of the 37 languages can be picked instead.
+2. **Install** copies Lumigrab into Applications (`~/Applications` on accounts that can't write to `/Applications`), replacing an older version only once the new copy is complete. A running Lumigrab is asked to quit first, which pauses its downloads.
+3. Lumigrab opens in the chosen language.
 
-Or in Terminal:
+The app is not notarized by Apple, so macOS blocks the installer on first launch: open it, then go to **System Settings → Privacy & Security** and click **Open Anyway**. Or, before opening the disk image:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/Lumigrab.app
+xattr -d com.apple.quarantine ~/Downloads/Lumigrab-1.0.dmg
 ```
 
 ## Building from source
@@ -75,6 +76,12 @@ Requires Xcode 26 or later (for Swift 5.10 and the Icon Composer icon).
 ```
 
 The result is `build/Lumigrab.app`, a universal app (arm64 + x86_64), ad-hoc signed.
+
+```bash
+./scripts/make_dmg.sh
+```
+
+Builds the app, the installer and `dist/Lumigrab-<version>.dmg`. The disk image window (background, icon position) is laid out by Finder, so macOS may ask once whether the terminal may control Finder; without it the disk image still works, in a plain window. `--skip-app` reuses the existing `build/Lumigrab.app`.
 
 ## Project layout
 
@@ -94,9 +101,11 @@ The result is `build/Lumigrab.app`, a universal app (arm64 + x86_64), ad-hoc sig
 | `Sources/Lumigrab/AppIcon.swift` | App icon that follows the system icon style |
 | `Sources/Lumigrab/MenuCleaner.swift` | Keeps the menu bar to the app's own menus |
 | `Sources/Lumigrab/Views/` | SwiftUI views |
+| `Installer/` | The installer app: language choice, copying into Applications, first launch |
+| `Installer/Localization/` | Installer texts (37 languages) |
 | `Resources/AppIcon.icon` | Icon Composer icon (Default, Dark, Clear, Tinted) |
 | `Resources/Localization/` | `<language>.json` text files (`en.json` is the source) |
-| `scripts/` | Build, translation check and test scripts |
+| `scripts/` | Build, disk image, background, translation check and test scripts |
 | `tests/` | Engine, converter and screenshot tests |
 
 ## Languages
@@ -129,6 +138,12 @@ Encodes test clips (SDR and synthetic HDR10) into every container / codec combin
 ```
 
 Renders the main screens offscreen to PNG files.
+
+```bash
+./scripts/installer_snapshot.sh /tmp/lumigrab-installer uz ru ar
+```
+
+Renders the installer's screens in the given languages.
 
 ## Acknowledgements
 

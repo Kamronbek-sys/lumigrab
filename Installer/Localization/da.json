@@ -1,0 +1,17 @@
+{
+  "ins.back": "Tilbage",
+  "ins.bundleName": "Installer Lumigrab",
+  "ins.chooseLang": "Vælg et sprog",
+  "ins.closingApp": "Lukker Lumigrab…",
+  "ins.continue": "Fortsæt",
+  "ins.done": "Lumigrab er installeret",
+  "ins.failed": "Lumigrab kunne ikke installeres: %@",
+  "ins.install": "Installer",
+  "ins.installing": "Installerer…",
+  "ins.langNote": "Lumigrab åbner på dette sprog. Du kan ændre det senere i Indstillinger.",
+  "ins.readyText": "Lumigrab installeres i mappen Programmer og åbner med det samme.",
+  "ins.readyTitle": "Klar til installation",
+  "ins.stillRunning": "Lumigrab er stadig åben. Afslut den, og prøv igen.",
+  "ins.tryAgain": "Prøv igen",
+  "quit": "Slut"
+}

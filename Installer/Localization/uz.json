@@ -1,0 +1,17 @@
+{
+  "ins.back": "Orqaga",
+  "ins.bundleName": "Lumigrabni örnatiş",
+  "ins.chooseLang": "Tilni tanlang",
+  "ins.closingApp": "Lumigrab yopilmoqda…",
+  "ins.continue": "Davom etiş",
+  "ins.done": "Lumigrab örnatildi",
+  "ins.failed": "Lumigrabni örnatib bölmadi: %@",
+  "ins.install": "Örnatiş",
+  "ins.installing": "Örnatilmoqda…",
+  "ins.langNote": "Lumigrab şu tilda oçiladi. Uni keyinroq Sozlamalarda özgartiriş mumkin.",
+  "ins.readyText": "Lumigrab Applications papkasiga örnatiladi va darhol işga tuşadi.",
+  "ins.readyTitle": "Örnatişga tayyor",
+  "ins.stillRunning": "Lumigrab hali oçiq. Uni yopib, qayta urinib köring.",
+  "ins.tryAgain": "Qayta uriniş",
+  "quit": "Çiqiş"
+}

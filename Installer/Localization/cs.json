@@ -1,0 +1,17 @@
+{
+  "ins.back": "Zpět",
+  "ins.bundleName": "Instalovat Lumigrab",
+  "ins.chooseLang": "Vyberte jazyk",
+  "ins.closingApp": "Zavírání aplikace Lumigrab…",
+  "ins.continue": "Pokračovat",
+  "ins.done": "Lumigrab je nainstalován",
+  "ins.failed": "Lumigrab se nepodařilo nainstalovat: %@",
+  "ins.install": "Instalovat",
+  "ins.installing": "Instalace…",
+  "ins.langNote": "Lumigrab se otevře v tomto jazyce. Později ho můžete změnit v Nastavení.",
+  "ins.readyText": "Lumigrab se nainstaluje do složky Aplikace a hned se otevře.",
+  "ins.readyTitle": "Připraveno k instalaci",
+  "ins.stillRunning": "Lumigrab je stále otevřený. Ukončete ho a zkuste to znovu.",
+  "ins.tryAgain": "Zkusit znovu",
+  "quit": "Ukončit"
+}

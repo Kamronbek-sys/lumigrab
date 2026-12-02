@@ -1,0 +1,17 @@
+{
+  "ins.back": "Înapoi",
+  "ins.bundleName": "Instalează Lumigrab",
+  "ins.chooseLang": "Alegeți o limbă",
+  "ins.closingApp": "Se închide Lumigrab…",
+  "ins.continue": "Continuă",
+  "ins.done": "Lumigrab a fost instalat",
+  "ins.failed": "Lumigrab nu a putut fi instalat: %@",
+  "ins.install": "Instalează",
+  "ins.installing": "Se instalează…",
+  "ins.langNote": "Lumigrab se va deschide în această limbă. O puteți schimba ulterior din Configurări.",
+  "ins.readyText": "Lumigrab va fi instalat în dosarul Aplicații și se va deschide imediat.",
+  "ins.readyTitle": "Gata de instalare",
+  "ins.stillRunning": "Lumigrab este încă deschis. Închideți-l și încercați din nou.",
+  "ins.tryAgain": "Reîncearcă",
+  "quit": "Ieși"
+}

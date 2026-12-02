@@ -1,0 +1,17 @@
+{
+  "ins.back": "戻る",
+  "ins.bundleName": "Lumigrab をインストール",
+  "ins.chooseLang": "言語を選択",
+  "ins.closingApp": "Lumigrab を終了しています…",
+  "ins.continue": "続ける",
+  "ins.done": "Lumigrab をインストールしました",
+  "ins.failed": "Lumigrab をインストールできませんでした: %@",
+  "ins.install": "インストール",
+  "ins.installing": "インストール中…",
+  "ins.langNote": "Lumigrab はこの言語で開きます。あとから設定で変更できます。",
+  "ins.readyText": "Lumigrab を“アプリケーション”フォルダにインストールし、すぐに開きます。",
+  "ins.readyTitle": "インストールの準備ができました",
+  "ins.stillRunning": "Lumigrab がまだ開いています。終了してからもう一度お試しください。",
+  "ins.tryAgain": "再試行",
+  "quit": "終了"
+}

@@ -1,0 +1,17 @@
+{
+  "ins.back": "Kembali",
+  "ins.bundleName": "Pasang Lumigrab",
+  "ins.chooseLang": "Pilih bahasa",
+  "ins.closingApp": "Menutup Lumigrab…",
+  "ins.continue": "Teruskan",
+  "ins.done": "Lumigrab telah dipasang",
+  "ins.failed": "Lumigrab tidak dapat dipasang: %@",
+  "ins.install": "Pasang",
+  "ins.installing": "Memasang…",
+  "ins.langNote": "Lumigrab akan dibuka dalam bahasa ini. Anda boleh menukarnya kemudian dalam Tetapan.",
+  "ins.readyText": "Lumigrab akan dipasang dalam folder Aplikasi dan dibuka serta-merta.",
+  "ins.readyTitle": "Sedia untuk dipasang",
+  "ins.stillRunning": "Lumigrab masih dibuka. Tutup dan cuba lagi.",
+  "ins.tryAgain": "Cuba Lagi",
+  "quit": "Keluar"
+}

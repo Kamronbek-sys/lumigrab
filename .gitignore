@@ -10,3 +10,4 @@ xcuserdata/
 
 # App and test builds (scripts/build.sh, scripts/*test.sh)
 build/
+dist/

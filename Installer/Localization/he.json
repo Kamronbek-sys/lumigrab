@@ -1,0 +1,17 @@
+{
+  "ins.back": "חזרה",
+  "ins.bundleName": "התקנת Lumigrab",
+  "ins.chooseLang": "בחירת שפה",
+  "ins.closingApp": "סוגר את Lumigrab…",
+  "ins.continue": "המשך",
+  "ins.done": "Lumigrab הותקן",
+  "ins.failed": "לא ניתן היה להתקין את Lumigrab: %@",
+  "ins.install": "התקנה",
+  "ins.installing": "מתקין…",
+  "ins.langNote": "Lumigrab ייפתח בשפה זו. אפשר לשנות אותה מאוחר יותר בהגדרות.",
+  "ins.readyText": "Lumigrab יותקן בתיקייה ״יישומים״ וייפתח מיד.",
+  "ins.readyTitle": "מוכן להתקנה",
+  "ins.stillRunning": "Lumigrab עדיין פתוח. יש לסגור אותו ולנסות שוב.",
+  "ins.tryAgain": "ניסיון חוזר",
+  "quit": "יציאה"
+}

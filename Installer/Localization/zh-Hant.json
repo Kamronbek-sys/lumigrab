@@ -1,0 +1,17 @@
+{
+  "ins.back": "返回",
+  "ins.bundleName": "安裝 Lumigrab",
+  "ins.chooseLang": "選擇語言",
+  "ins.closingApp": "正在關閉 Lumigrab…",
+  "ins.continue": "繼續",
+  "ins.done": "Lumigrab 已安裝",
+  "ins.failed": "無法安裝 Lumigrab：%@",
+  "ins.install": "安裝",
+  "ins.installing": "正在安裝…",
+  "ins.langNote": "Lumigrab 將以此語言開啟。之後可在「設定」中更改。",
+  "ins.readyText": "Lumigrab 將安裝到「應用程式」檔案夾並立即開啟。",
+  "ins.readyTitle": "準備安裝",
+  "ins.stillRunning": "Lumigrab 仍在執行中。請結束後再試一次。",
+  "ins.tryAgain": "再試一次",
+  "quit": "結束"
+}

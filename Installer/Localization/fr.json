@@ -1,0 +1,17 @@
+{
+  "ins.back": "Retour",
+  "ins.bundleName": "Installer Lumigrab",
+  "ins.chooseLang": "Choisissez une langue",
+  "ins.closingApp": "Fermeture de Lumigrab…",
+  "ins.continue": "Continuer",
+  "ins.done": "Lumigrab est installé",
+  "ins.failed": "Impossible d’installer Lumigrab : %@",
+  "ins.install": "Installer",
+  "ins.installing": "Installation…",
+  "ins.langNote": "Lumigrab s’ouvrira dans cette langue. Vous pourrez la modifier plus tard dans les Réglages.",
+  "ins.readyText": "Lumigrab sera installé dans le dossier Applications et s’ouvrira aussitôt.",
+  "ins.readyTitle": "Prêt pour l’installation",
+  "ins.stillRunning": "Lumigrab est encore ouvert. Quittez-le, puis réessayez.",
+  "ins.tryAgain": "Réessayer",
+  "quit": "Quitter"
+}
