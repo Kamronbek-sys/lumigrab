@@ -238,7 +238,7 @@ struct SourceAudioTrack: Identifiable, Hashable {
             var codecs: [String] = []
             for t in list { let c = shortCodec(t.codec); if !codecs.contains(c) { codecs.append(c) } }
             let name: String = switch key {
-            case 0: "Audio"
+            case 0: L("audio")
             case 6: "5.1"
             case 8: "7.1"
             default: MediaNames.channels(key)
@@ -408,9 +408,9 @@ struct FileMedia: Codable, Hashable {
             if a.atmos { parts.append("Dolby Atmos") }
             if let s = a.sampleRate { parts.append(MediaNames.sampleRate(s)) }
             if let b = a.bitrate { parts.append(MediaNames.kbps(b)) }
-            rows.append((audio.count > 1 ? "Audio \(i + 1)" : "Audio", parts.joined(separator: " — ")))
+            rows.append((audio.count > 1 ? "\(L("audio")) \(i + 1)" : L("audio"), parts.joined(separator: " — ")))
         }
-        if audio.isEmpty { rows.append(("Audio", L("enc.noAudio"))) }
+        if audio.isEmpty { rows.append((L("audio"), L("enc.noAudio"))) }
         if subtitles > 0 { rows.append((L("subtitles"), "\(subtitles)")) }
         return rows
     }

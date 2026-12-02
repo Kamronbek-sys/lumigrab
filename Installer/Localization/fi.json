@@ -1,0 +1,17 @@
+{
+  "ins.back": "Takaisin",
+  "ins.bundleName": "Asenna Lumigrab",
+  "ins.chooseLang": "Valitse kieli",
+  "ins.closingApp": "Suljetaan Lumigrab…",
+  "ins.continue": "Jatka",
+  "ins.done": "Lumigrab on asennettu",
+  "ins.failed": "Lumigrabin asentaminen ei onnistunut: %@",
+  "ins.install": "Asenna",
+  "ins.installing": "Asennetaan…",
+  "ins.langNote": "Lumigrab avautuu tällä kielellä. Voit vaihtaa sen myöhemmin Asetuksissa.",
+  "ins.readyText": "Lumigrab asennetaan Ohjelmat-kansioon ja avataan heti.",
+  "ins.readyTitle": "Valmis asennettavaksi",
+  "ins.stillRunning": "Lumigrab on yhä auki. Sulje se ja yritä uudelleen.",
+  "ins.tryAgain": "Yritä uudelleen",
+  "quit": "Lopeta"
+}

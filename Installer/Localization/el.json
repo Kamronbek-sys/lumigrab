@@ -1,0 +1,17 @@
+{
+  "ins.back": "Πίσω",
+  "ins.bundleName": "Εγκατάσταση Lumigrab",
+  "ins.chooseLang": "Επιλέξτε γλώσσα",
+  "ins.closingApp": "Κλείσιμο του Lumigrab…",
+  "ins.continue": "Συνέχεια",
+  "ins.done": "Το Lumigrab εγκαταστάθηκε",
+  "ins.failed": "Δεν ήταν δυνατή η εγκατάσταση του Lumigrab: %@",
+  "ins.install": "Εγκατάσταση",
+  "ins.installing": "Γίνεται εγκατάσταση…",
+  "ins.langNote": "Το Lumigrab θα ανοίξει σε αυτή τη γλώσσα. Μπορείτε να την αλλάξετε αργότερα στις Ρυθμίσεις.",
+  "ins.readyText": "Το Lumigrab θα εγκατασταθεί στον φάκελο Εφαρμογές και θα ανοίξει αμέσως.",
+  "ins.readyTitle": "Έτοιμο για εγκατάσταση",
+  "ins.stillRunning": "Το Lumigrab είναι ακόμα ανοιχτό. Κλείστε το και δοκιμάστε ξανά.",
+  "ins.tryAgain": "Δοκιμή ξανά",
+  "quit": "Τερματισμός"
+}

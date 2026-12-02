@@ -1,0 +1,17 @@
+{
+  "ins.back": "Zurück",
+  "ins.bundleName": "Lumigrab installieren",
+  "ins.chooseLang": "Sprache auswählen",
+  "ins.closingApp": "Lumigrab wird beendet …",
+  "ins.continue": "Fortfahren",
+  "ins.done": "Lumigrab ist installiert",
+  "ins.failed": "Lumigrab konnte nicht installiert werden: %@",
+  "ins.install": "Installieren",
+  "ins.installing": "Wird installiert …",
+  "ins.langNote": "Lumigrab wird in dieser Sprache geöffnet. Du kannst sie später in den Einstellungen ändern.",
+  "ins.readyText": "Lumigrab wird im Ordner „Programme“ installiert und gleich geöffnet.",
+  "ins.readyTitle": "Bereit zur Installation",
+  "ins.stillRunning": "Lumigrab ist noch geöffnet. Beende die App und versuche es erneut.",
+  "ins.tryAgain": "Erneut versuchen",
+  "quit": "Beenden"
+}

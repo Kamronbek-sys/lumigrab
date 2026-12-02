@@ -1,0 +1,17 @@
+{
+  "ins.back": "Geri",
+  "ins.bundleName": "Lumigrab’ı Yükle",
+  "ins.chooseLang": "Bir dil seçin",
+  "ins.closingApp": "Lumigrab kapatılıyor…",
+  "ins.continue": "Devam",
+  "ins.done": "Lumigrab yüklendi",
+  "ins.failed": "Lumigrab yüklenemedi: %@",
+  "ins.install": "Yükle",
+  "ins.installing": "Yükleniyor…",
+  "ins.langNote": "Lumigrab bu dilde açılacak. Daha sonra Ayarlar’dan değiştirebilirsiniz.",
+  "ins.readyText": "Lumigrab, Uygulamalar klasörüne yüklenecek ve hemen açılacak.",
+  "ins.readyTitle": "Yüklemeye hazır",
+  "ins.stillRunning": "Lumigrab hâlâ açık. Kapatıp yeniden deneyin.",
+  "ins.tryAgain": "Yeniden Dene",
+  "quit": "Çık"
+}

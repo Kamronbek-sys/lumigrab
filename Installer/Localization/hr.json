@@ -1,0 +1,17 @@
+{
+  "ins.back": "Natrag",
+  "ins.bundleName": "Instaliraj Lumigrab",
+  "ins.chooseLang": "Odaberite jezik",
+  "ins.closingApp": "Zatvaranje Lumigraba…",
+  "ins.continue": "Nastavi",
+  "ins.done": "Lumigrab je instaliran",
+  "ins.failed": "Lumigrab nije moguće instalirati: %@",
+  "ins.install": "Instaliraj",
+  "ins.installing": "Instaliranje…",
+  "ins.langNote": "Lumigrab će se otvoriti na ovom jeziku. Kasnije ga možete promijeniti u Postavkama.",
+  "ins.readyText": "Lumigrab će se instalirati u mapu Aplikacije i odmah otvoriti.",
+  "ins.readyTitle": "Spremno za instalaciju",
+  "ins.stillRunning": "Lumigrab je još otvoren. Zatvorite ga i pokušajte ponovno.",
+  "ins.tryAgain": "Pokušaj ponovno",
+  "quit": "Zatvori"
+}

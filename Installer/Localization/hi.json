@@ -1,0 +1,17 @@
+{
+  "ins.back": "वापस",
+  "ins.bundleName": "Lumigrab इंस्टॉल करें",
+  "ins.chooseLang": "भाषा चुनें",
+  "ins.closingApp": "Lumigrab बंद हो रहा है…",
+  "ins.continue": "जारी रखें",
+  "ins.done": "Lumigrab इंस्टॉल हो गया",
+  "ins.failed": "Lumigrab इंस्टॉल नहीं हो सका: %@",
+  "ins.install": "इंस्टॉल करें",
+  "ins.installing": "इंस्टॉल हो रहा है…",
+  "ins.langNote": "Lumigrab इसी भाषा में खुलेगा। आप इसे बाद में सेटिंग्स में बदल सकते हैं।",
+  "ins.readyText": "Lumigrab ऐप्लिकेशन फ़ोल्डर में इंस्टॉल होगा और तुरंत खुल जाएगा।",
+  "ins.readyTitle": "इंस्टॉल करने के लिए तैयार",
+  "ins.stillRunning": "Lumigrab अभी भी खुला है। इसे बंद करके फिर से कोशिश करें।",
+  "ins.tryAgain": "फिर से कोशिश करें",
+  "quit": "बाहर निकलें"
+}

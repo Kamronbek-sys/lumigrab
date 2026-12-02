@@ -1,0 +1,17 @@
+{
+  "ins.back": "Tilbake",
+  "ins.bundleName": "Installer Lumigrab",
+  "ins.chooseLang": "Velg språk",
+  "ins.closingApp": "Lukker Lumigrab…",
+  "ins.continue": "Fortsett",
+  "ins.done": "Lumigrab er installert",
+  "ins.failed": "Kunne ikke installere Lumigrab: %@",
+  "ins.install": "Installer",
+  "ins.installing": "Installerer…",
+  "ins.langNote": "Lumigrab åpnes på dette språket. Du kan endre det senere i Innstillinger.",
+  "ins.readyText": "Lumigrab installeres i Programmer-mappen og åpnes med en gang.",
+  "ins.readyTitle": "Klar til installering",
+  "ins.stillRunning": "Lumigrab er fortsatt åpen. Avslutt appen og prøv igjen.",
+  "ins.tryAgain": "Prøv igjen",
+  "quit": "Avslutt"
+}
