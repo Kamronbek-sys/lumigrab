@@ -1,0 +1,105 @@
+import AppKit
+import SwiftUI
+
+@main
+struct LumigrabApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @State private var model = AppModel.shared
+
+    var body: some Scene {
+        Window("Lumigrab", id: "main") {
+            ContentView()
+                .environment(model)
+                .frame(minWidth: 1060, minHeight: 700)
+        }
+        .defaultSize(width: 1240, height: 820)
+        .commands {
+            CommandGroup(replacing: .appInfo) { AboutMenuButton() }
+            // Only About, Quit and the "Download" menu: no Services, Hide, Edit, Window or Help.
+            CommandGroup(replacing: .systemServices) {}
+            CommandGroup(replacing: .appVisibility) {}
+            CommandGroup(replacing: .appTermination) {
+                Button(L("quit")) { NSApp.terminate(nil) }.keyboardShortcut("q")
+            }
+            CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .undoRedo) {}
+            CommandGroup(replacing: .pasteboard) {}
+            CommandGroup(replacing: .textEditing) {}
+            CommandGroup(replacing: .toolbar) {}
+            CommandGroup(replacing: .sidebar) {}
+            CommandGroup(replacing: .windowSize) {}
+            CommandGroup(replacing: .windowList) {}
+            CommandGroup(replacing: .singleWindowList) {}
+            CommandGroup(replacing: .windowArrangement) {}
+            CommandGroup(replacing: .help) {}
+            CommandMenu(L("menu.download")) {
+                Button(L("menu.pasteAnalyze")) { model.pasteAndAnalyze() }
+                    .keyboardShortcut("v", modifiers: [.command, .shift])
+                Button(L("menu.analyze")) { model.analyze() }
+                    .keyboardShortcut("r", modifiers: .command)
+                Button(L("download")) { model.startDownload() }
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(!model.canDownload)
+                Divider()
+                Button(L("pauseAll")) { model.downloads.pauseAll() }
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
+                    .disabled(!model.downloads.hasPausable)
+                Button(L("resumeAll")) { model.downloads.resumeAll() }
+                    .keyboardShortcut("p", modifiers: [.command, .option])
+                    .disabled(!model.downloads.hasPaused)
+                Divider()
+                Button(L("menu.openFolder")) { NSWorkspace.shared.open(model.options.outputURL) }
+                Divider()
+                Button(L("tools.update")) { Task { await model.updateYtDlp() } }
+                Button(L("tools.recheck")) { Task { await model.refreshTools() } }
+                Button(L("menu.clearFinished")) { model.downloads.clearFinished() }
+            }
+        }
+
+        Window(L("menu.about"), id: "about") {
+            AboutView()
+        }
+        .windowResizability(.contentSize)
+    }
+}
+
+struct AboutMenuButton: View {
+    @Environment(\.openWindow) private var openWindow
+    var body: some View {
+        Button(L("menu.about")) { openWindow(id: "about") }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        MainActor.assumeIsolated { MenuCleaner.registerDefaults() }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        MainActor.assumeIsolated {
+            MenuCleaner.install()
+        }
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let active = MainActor.assumeIsolated { AppModel.shared.downloads.activeCount }
+        guard active > 0 else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = L("quit.title", "\(active)")
+        alert.informativeText = L("quit.pauseText")
+        alert.addButton(withTitle: L("quit"))
+        alert.addButton(withTitle: L("cancel"))
+        guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+        // Pause (not cancel) so the downloads continue next time the app opens.
+        MainActor.assumeIsolated {
+            AppModel.shared.downloads.suspendAll { sender.reply(toApplicationShouldTerminate: true) }
+        }
+        return .terminateLater
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        MainActor.assumeIsolated { AppModel.shared.downloads.save() }
+    }
+}

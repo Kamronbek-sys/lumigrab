@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- A beam of light that ends in an arrow head ("grab" = download) -->
+  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-linejoin="round">
+    <polygon points="488,222 536,222 572,560 452,560" stroke-width="48"/>
+    <polygon points="336,520 688,520 512,722" stroke-width="72"/>
+  </g>
+</svg>

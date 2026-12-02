@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# Swift Package Manager / Xcode
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcodeproj/
+
+# App and test builds (scripts/build.sh, scripts/*test.sh)
+build/
