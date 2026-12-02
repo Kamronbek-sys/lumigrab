@@ -145,6 +145,12 @@ Renders the main screens offscreen to PNG files.
 
 Renders the installer's screens in the given languages.
 
+```bash
+./scripts/showcase.sh dist/screenshots ru
+```
+
+Feature screenshots for release pages: real videos analysed by the app (HDR, a dubbed video with many audio languages, subtitles, music) with a queue of downloads in different stages.
+
 ## Acknowledgements
 
 Lumigrab downloads these open-source components separately on first launch; they are not part of this repository:
