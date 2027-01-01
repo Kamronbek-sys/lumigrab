@@ -18,9 +18,11 @@ struct CustomSettings: View {
             case .manual: EmptyView()
             }
             // Chosen for a dubbed video and still in force, where nothing else would tell.
-            if several || model.currentInfo == nil, let l = model.options.wantedLanguage {
+            if several || model.currentInfo == nil, model.options.wantedLanguage != nil || model.options.wantsOriginal {
                 SettingRow(L("ml.lang")) {
-                    ChoiceMenu(title: L("ml.lang"), selection: $model.options.audioLanguage, choices: ["", l]) { $0.isEmpty ? L("ml.original") : MediaNames.language($0) ?? $0 }
+                    ChoiceMenu(title: L("ml.lang"), selection: $model.options.audioLanguage, choices: ["", DownloadOptions.original] + (model.options.wantedLanguage.map { [$0] } ?? [])) {
+                        $0.isEmpty ? L("watch.autoQuality") : $0 == DownloadOptions.original ? L("ml.original") : MediaNames.language($0) ?? $0
+                    }
                 }
             }
             ForEach(OptionKind.shown(mode)) { OptionRow(kind: $0) }
@@ -264,12 +266,14 @@ struct AudioLanguageRow: View {
                 .map { (code: $0, name: MediaNames.language($0) ?? $0) }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             let originalName = L("ml.original") + (original.map { " — " + (MediaNames.language($0) ?? $0) } ?? "")
-            let chosen = rest.first { $0.code == model.options.audioLanguage }
+            // What "as the Mac speaks" comes to with this video.
+            let usual = MacLanguages.main.flatMap { MacLanguages.first($0, in: info.audioLanguages) { $0 } } ?? original
+            let usualName = L("watch.autoQuality") + (usual.map { " — " + (MediaNames.language($0) ?? $0) } ?? "")
+            let chosen = model.options.wantsOriginal ? DownloadOptions.original : rest.first { $0.code == model.options.audioLanguage }?.code ?? ""
+            let full = { (code: String) in code.isEmpty ? usualName : code == DownloadOptions.original ? originalName : rest.first { $0.code == code }?.name ?? code }
             SettingRow(L("ml.lang")) {
-                ChoiceMenu(title: L("ml.lang"), selection: Binding(get: { chosen?.code ?? "" }, set: { model.options.audioLanguage = $0 }), choices: [""] + rest.map(\.code),
-                           short: { code in code.isEmpty ? originalName.replacingOccurrences(of: L("ml.original") + " — ", with: "") : rest.first { $0.code == code }?.name ?? code }) { code in
-                    code.isEmpty ? originalName : rest.first { $0.code == code }?.name ?? code
-                }
+                ChoiceMenu(title: L("ml.lang"), selection: Binding(get: { chosen }, set: { model.options.audioLanguage = $0 }), choices: ["", DownloadOptions.original] + rest.map(\.code),
+                           short: { full($0).components(separatedBy: " — ").last ?? "" }, name: full)
             }
             .help(L("ml.title", "\(info.audioLanguages.count)"))
         }
