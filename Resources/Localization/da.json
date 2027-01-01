@@ -288,7 +288,7 @@
   "how.3": "Klik på “Hent”",
   "how.note": "Vælger du kun en video, tilføjes den bedste lyd automatisk. Dobbeltklik på en række for at hente den med det samme.",
   "ml.title": "Denne video har %@ lydsprog",
-  "ml.how": "Som standard hentes originalsproget. Til et andet sprog: Klik på en videorække, hold Kommando nede, og klik på lydrækken på det ønskede sprog (se kolonnen “Sprog”), og klik så på “Hent”.",
+  "ml.how": "Til et andet sprog: Klik på en videorække, hold Kommando nede, og klik på lydrækken på det ønskede sprog (se kolonnen “Sprog”), og klik så på “Hent”.",
   "ml.showAudio": "Vis lydrækker",
   "pl.selected": "Valgt: %@",
   "pl.downloaded": "Allerede hentet: %@",

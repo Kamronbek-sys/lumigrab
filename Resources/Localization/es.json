@@ -288,7 +288,7 @@
   "how.3": "Haz clic en “Descargar”",
   "how.note": "Si eliges solo un vídeo, se añade automáticamente el mejor audio. Doble clic en una fila para descargarla al momento.",
   "ml.title": "Este vídeo tiene %@ idiomas de audio",
-  "ml.how": "Por defecto se descarga el idioma original. Para otro idioma: haz clic en una fila de vídeo, mantén pulsada Comando y haz clic en la fila de audio en ese idioma (ver la columna “Idioma”); luego haz clic en “Descargar”.",
+  "ml.how": "Para otro idioma: haz clic en una fila de vídeo, mantén pulsada Comando y haz clic en la fila de audio en ese idioma (ver la columna “Idioma”); luego haz clic en “Descargar”.",
   "ml.showAudio": "Mostrar filas de audio",
   "pl.selected": "Seleccionados: %@",
   "pl.downloaded": "Ya descargados: %@",

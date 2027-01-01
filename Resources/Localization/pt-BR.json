@@ -288,7 +288,7 @@
   "how.3": "Clique em “Baixar”",
   "how.note": "Se você escolher só um vídeo, o melhor áudio é adicionado automaticamente. Clique duas vezes em uma linha para baixá-la na hora.",
   "ml.title": "Este vídeo tem %@ idiomas de áudio",
-  "ml.how": "Por padrão, o idioma original é baixado. Para outro idioma: clique em uma linha de vídeo, segure Command e clique na linha de áudio no idioma desejado (veja a coluna “Idioma”); depois clique em “Baixar”.",
+  "ml.how": "Para outro idioma: clique em uma linha de vídeo, segure Command e clique na linha de áudio no idioma desejado (veja a coluna “Idioma”); depois clique em “Baixar”.",
   "ml.showAudio": "Mostrar linhas de áudio",
   "pl.selected": "Selecionados: %@",
   "pl.downloaded": "Já baixados: %@",

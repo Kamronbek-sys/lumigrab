@@ -288,7 +288,7 @@
   "how.3": "Fes clic a “Descarrega”",
   "how.note": "Si només tries un vídeo, s’hi afegeix automàticament el millor àudio. Fes doble clic en una fila per descarregar-la de seguida.",
   "ml.title": "Aquest vídeo té %@ idiomes d’àudio",
-  "ml.how": "Per defecte es descarrega l’idioma original. Per a un altre idioma: fes clic en una fila de vídeo, mantén premuda la tecla Ordre i fes clic a la fila d’àudio en aquest idioma (vegeu la columna “Idioma”); després fes clic a “Descarrega”.",
+  "ml.how": "Per a un altre idioma: fes clic en una fila de vídeo, mantén premuda la tecla Ordre i fes clic a la fila d’àudio en aquest idioma (vegeu la columna “Idioma”); després fes clic a “Descarrega”.",
   "ml.showAudio": "Mostra les files d’àudio",
   "pl.selected": "Seleccionats: %@",
   "pl.downloaded": "Ja descarregats: %@",

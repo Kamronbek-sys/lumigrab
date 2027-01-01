@@ -288,7 +288,7 @@
   "how.3": "Kliknite „Preuzmi”",
   "how.note": "Ako odaberete samo video, najbolji zvuk dodaje se automatski. Dvostruki klik na redak odmah ga preuzima.",
   "ml.title": "Jezika zvuka u ovom videu: %@",
-  "ml.how": "Prema zadanim postavkama preuzima se izvorni jezik. Za drugi jezik: kliknite redak s videom, držite Command i kliknite redak sa zvukom na željenom jeziku (vidi stupac „Jezik”), a zatim „Preuzmi”.",
+  "ml.how": "Za drugi jezik: kliknite redak s videom, držite Command i kliknite redak sa zvukom na željenom jeziku (vidi stupac „Jezik”), a zatim „Preuzmi”.",
   "ml.showAudio": "Prikaži retke sa zvukom",
   "pl.selected": "Odabrano: %@",
   "pl.downloaded": "Već preuzeto: %@",

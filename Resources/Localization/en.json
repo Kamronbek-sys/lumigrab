@@ -288,7 +288,7 @@
   "how.3": "Click “Download”",
   "how.note": "If you pick only a video, the best audio is added automatically. Double-click a row to download it right away.",
   "ml.title": "This video has %@ audio languages",
-  "ml.how": "The original language is downloaded by default. For another language: click a video row, hold ⌘ Command and click the audio row in that language (see the “Language” column), then click “Download”.",
+  "ml.how": "For another language: click a video row, hold ⌘ Command and click the audio row in that language (see the “Language” column), then click “Download”.",
   "ml.showAudio": "Show audio rows",
   "pl.selected": "Selected: %@",
   "pl.downloaded": "Already downloaded: %@",

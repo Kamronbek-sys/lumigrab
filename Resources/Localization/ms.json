@@ -288,7 +288,7 @@
   "how.3": "Klik “Muat Turun”",
   "how.note": "Jika hanya memilih video, audio terbaik ditambah secara automatik. Dwiklik baris untuk terus memuat turunnya.",
   "ml.title": "Video ini ada %@ bahasa audio",
-  "ml.how": "Secara lalai, bahasa asal dimuat turun. Untuk bahasa lain: klik baris video, tahan Command dan klik baris audio dalam bahasa itu (lihat lajur “Bahasa”), kemudian klik “Muat Turun”.",
+  "ml.how": "Untuk bahasa lain: klik baris video, tahan Command dan klik baris audio dalam bahasa itu (lihat lajur “Bahasa”), kemudian klik “Muat Turun”.",
   "ml.showAudio": "Tunjukkan baris audio",
   "pl.selected": "Dipilih: %@",
   "pl.downloaded": "Sudah dimuat turun: %@",

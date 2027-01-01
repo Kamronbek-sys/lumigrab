@@ -288,7 +288,7 @@
   "how.3": "Klik op ‘Download’",
   "how.note": "Kies je alleen een video, dan wordt de beste audio automatisch toegevoegd. Dubbelklik op een rij om die meteen te downloaden.",
   "ml.title": "Deze video heeft %@ audiotalen",
-  "ml.how": "Standaard wordt de originele taal gedownload. Voor een andere taal: klik op een videorij, houd Command ingedrukt en klik op de audiorij in die taal (zie de kolom ‘Taal’), klik dan op ‘Download’.",
+  "ml.how": "Voor een andere taal: klik op een videorij, houd Command ingedrukt en klik op de audiorij in die taal (zie de kolom ‘Taal’), klik dan op ‘Download’.",
   "ml.showAudio": "Audiorijen tonen",
   "pl.selected": "Geselecteerd: %@",
   "pl.downloaded": "Al gedownload: %@",

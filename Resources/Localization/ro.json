@@ -288,7 +288,7 @@
   "how.3": "Faceți clic pe „Descarcă”",
   "how.note": "Dacă alegeți doar un videoclip, cel mai bun audio se adaugă automat. Dublu clic pe un rând îl descarcă imediat.",
   "ml.title": "Acest videoclip are %@ limbi audio",
-  "ml.how": "Implicit se descarcă limba originală. Pentru altă limbă: faceți clic pe un rând video, țineți apăsat Command și faceți clic pe rândul audio în limba dorită (vezi coloana „Limbă”), apoi faceți clic pe „Descarcă”.",
+  "ml.how": "Pentru altă limbă: faceți clic pe un rând video, țineți apăsat Command și faceți clic pe rândul audio în limba dorită (vezi coloana „Limbă”), apoi faceți clic pe „Descarcă”.",
   "ml.showAudio": "Arată rândurile audio",
   "pl.selected": "Selectate: %@",
   "pl.downloaded": "Deja descărcate: %@",

@@ -288,7 +288,7 @@
   "how.3": "Klicke auf „Laden“",
   "how.note": "Wählst du nur ein Video, wird das beste Audio automatisch hinzugefügt. Doppelklick auf eine Zeile lädt sie sofort.",
   "ml.title": "Dieses Video hat %@ Audiosprachen",
-  "ml.how": "Standardmäßig wird die Originalsprache geladen. Für eine andere Sprache: Klicke auf eine Videozeile, halte Command gedrückt, klicke auf die Audiozeile in der gewünschten Sprache (siehe Spalte „Sprache“) und dann auf „Laden“.",
+  "ml.how": "Für eine andere Sprache: Klicke auf eine Videozeile, halte Command gedrückt, klicke auf die Audiozeile in der gewünschten Sprache (siehe Spalte „Sprache“) und dann auf „Laden“.",
   "ml.showAudio": "Audiozeilen zeigen",
   "pl.selected": "Ausgewählt: %@",
   "pl.downloaded": "Schon geladen: %@",

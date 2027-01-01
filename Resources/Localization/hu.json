@@ -288,7 +288,7 @@
   "how.3": "Kattintson a „Letöltés” gombra",
   "how.note": "Ha csak videót választ, a legjobb hang automatikusan hozzáadódik. Egy sorra duplán kattintva azonnal letöltheti.",
   "ml.title": "A videó hangnyelveinek száma: %@",
-  "ml.how": "Alapértelmezés szerint az eredeti nyelv töltődik le. Más nyelvhez: kattintson egy videósorra, a Command lenyomva tartásával kattintson a kívánt nyelvű hangsorra (lásd a „Nyelv” oszlopot), majd a „Letöltés” gombra.",
+  "ml.how": "Más nyelvhez: kattintson egy videósorra, a Command lenyomva tartásával kattintson a kívánt nyelvű hangsorra (lásd a „Nyelv” oszlopot), majd a „Letöltés” gombra.",
   "ml.showAudio": "Hangsorok megjelenítése",
   "pl.selected": "Kijelölve: %@",
   "pl.downloaded": "Már letöltve: %@",

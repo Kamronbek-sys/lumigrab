@@ -288,7 +288,7 @@
   "how.3": "Clique em “Descarregar”",
   "how.note": "Se escolher só um vídeo, o melhor áudio é adicionado automaticamente. Faça duplo clique numa linha para a descarregar de imediato.",
   "ml.title": "Este vídeo tem %@ idiomas de áudio",
-  "ml.how": "Por omissão, é descarregado o idioma original. Para outro idioma: clique numa linha de vídeo, mantenha premida a tecla Comando e clique na linha de áudio nesse idioma (veja a coluna “Idioma”); depois clique em “Descarregar”.",
+  "ml.how": "Para outro idioma: clique numa linha de vídeo, mantenha premida a tecla Comando e clique na linha de áudio nesse idioma (veja a coluna “Idioma”); depois clique em “Descarregar”.",
   "ml.showAudio": "Mostrar linhas de áudio",
   "pl.selected": "Selecionados: %@",
   "pl.downloaded": "Já transferidos: %@",

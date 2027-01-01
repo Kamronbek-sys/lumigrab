@@ -288,7 +288,7 @@
   "how.3": "Cliquez sur « Télécharger »",
   "how.note": "Si vous ne choisissez qu’une vidéo, le meilleur audio est ajouté automatiquement. Double-cliquez sur une ligne pour la télécharger tout de suite.",
   "ml.title": "Cette vidéo a %@ langues audio",
-  "ml.how": "La langue d’origine est téléchargée par défaut. Pour une autre langue : cliquez sur une ligne vidéo, maintenez Commande et cliquez sur la ligne audio dans la langue voulue (voir la colonne « Langue »), puis cliquez sur « Télécharger ».",
+  "ml.how": "Pour une autre langue : cliquez sur une ligne vidéo, maintenez Commande et cliquez sur la ligne audio dans la langue voulue (voir la colonne « Langue »), puis cliquez sur « Télécharger ».",
   "ml.showAudio": "Afficher les lignes audio",
   "pl.selected": "Sélection : %@",
   "pl.downloaded": "Déjà téléchargées : %@",

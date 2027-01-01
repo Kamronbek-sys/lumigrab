@@ -288,7 +288,7 @@
   "how.3": "Fai clic su “Scarica”",
   "how.note": "Se scegli solo un video, l’audio migliore viene aggiunto automaticamente. Fai doppio clic su una riga per scaricarla subito.",
   "ml.title": "Questo video ha %@ lingue audio",
-  "ml.how": "Per impostazione predefinita viene scaricata la lingua originale. Per un’altra lingua: fai clic su una riga video, tieni premuto Comando e fai clic sulla riga audio nella lingua desiderata (vedi la colonna “Lingua”), poi fai clic su “Scarica”.",
+  "ml.how": "Per un’altra lingua: fai clic su una riga video, tieni premuto Comando e fai clic sulla riga audio nella lingua desiderata (vedi la colonna “Lingua”), poi fai clic su “Scarica”.",
   "ml.showAudio": "Mostra righe audio",
   "pl.selected": "Selezionati: %@",
   "pl.downloaded": "Già scaricati: %@",
