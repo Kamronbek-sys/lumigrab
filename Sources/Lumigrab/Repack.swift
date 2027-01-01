@@ -20,7 +20,7 @@ enum Repack {
     }
 
     /// What ffmpeg has to do; nil when this Mac can't show the picture anyway.
-    static func args(_ all: [Stream], from: String, to: String, canPlay: (String) -> Bool = StreamList.canPlay) -> [String]? {
+    static func args(_ all: [Stream], from: String, to: String, clock: [String] = [], canPlay: (String) -> Bool = StreamList.canPlay) -> [String]? {
         let picture = all.first { $0.kind == "video" && !$0.cover }, sounds = all.filter { $0.kind == "audio" }
         guard picture != nil || !sounds.isEmpty else { return nil }
         var maps: [String] = [], how: [String] = []
@@ -36,7 +36,7 @@ enum Repack {
             how += ["aac", "mp3", "alac", "ac3", "eac3", "opus", "flac"].contains(s.codec) ? ["-c:a:\(n)", "copy"] : ["-c:a:\(n)", "aac", "-b:a:\(n)", "256k"]
         }
         for s in all where s.kind == "subtitle" && ["subrip", "srt", "ass", "ssa", "webvtt", "mov_text", "text"].contains(s.codec) { maps += ["-map", "0:\(s.index)"] }
-        return ["-v", "error", "-nostdin", "-y", "-i", from] + maps + how + ["-c:s", "mov_text", "-strict", "-2", to]
+        return ["-v", "error", "-nostdin", "-y", "-i", from] + maps + how + ["-c:s", "mov_text", "-strict", "-2"] + clock + [to]
     }
 
     /// The app's own folder for such files.
@@ -47,7 +47,7 @@ enum Repack {
         guard let ffmpeg = tools.ffmpeg, let ffprobe = tools.ffprobe else { throw Trouble.cant }
         let seen = try await ProcessRunner.run(ffprobe, ["-v", "error", "-of", "json", "-show_entries", "stream=index,codec_type,codec_name:stream_disposition=attached_pic", file.path])
         let to = folder.appending(path: UUID().uuidString + ".mp4")
-        guard let args = args(streams(seen.stdout), from: file.path, to: to.path) else { throw Trouble.cant }
+        guard let args = args(streams(seen.stdout), from: file.path, to: to.path, clock: tools.chapterClock) else { throw Trouble.cant }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber)??.int64Value ?? 0
         let free = (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage ?? .max

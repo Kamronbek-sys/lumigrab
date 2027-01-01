@@ -82,6 +82,9 @@ final class DownloadTask: Identifiable {
     @ObservationIgnored var runner: StreamingProcess?
     /// The run under way uses the YouTube account signed in inside the app.
     @ObservationIgnored var usesAccount = false
+    /// YouTube doesn't give this video to somebody it doesn't know.
+    @ObservationIgnored var needsAccount = false
+    var asksAlone: Bool { !needsAccount && pick == nil && YTDLP.asksAlone(url, playlist: isPlaylist) }
     @ObservationIgnored var cancelRequested = false
     @ObservationIgnored var pauseRequested = false
     /// Files the engine writes to ("Destination:" lines); used to remove leftovers on cancel.
@@ -596,8 +599,10 @@ final class DownloadManager {
         }
         let leftovers = [infoFile, archive].compactMap { $0 }
         var options = t.options
-        options.cookies = cookies
-        let session = account?.lend(for: t.url)
+        // As the video was looked at: then the formats are the same ones.
+        let alone = t.asksAlone
+        options.cookies = alone ? .none : cookies
+        let session = alone ? nil : account?.lend(for: t.url)
         let args = YTDLP.downloadArgs(url: t.url, o: options, manualSpec: t.manualSpec,
                                       isPlaylist: t.isPlaylist, tools: tools, printFile: printFile,
                                       freshStart: t.freshStart, infoJSON: infoFile,
@@ -804,6 +809,11 @@ final class DownloadManager {
         // Connection problems: wait and continue from the ".part" file instead of failing.
         if code != 0 {
             let raw = (t.lastError ?? "") + "\n" + t.answer.suffix(8).joined(separator: "\n")
+            if t.asksAlone, files.isEmpty, YTDLP.needsAccount(raw), account?.signedIn == true || cookies.isUsable {
+                t.needsAccount = true
+                start(t)
+                return
+            }
             let kind = YTDLP.failureKind(raw)
             if kind != .permanent, scheduleRetry(t, kind: kind) { return }
         }
@@ -1015,7 +1025,7 @@ final class DownloadManager {
             let out = HDRConverter.outputURL(for: file, mode: mode)
             t.stage = mode == .appleHDR ? L("st.toApple") : L("st.toSDR")
             let ok = await runFFmpeg(t, ffmpeg: ffmpeg,
-                                     args: HDRConverter.arguments(input: file, output: out, probe: probe, mode: mode),
+                                     args: HDRConverter.arguments(input: file, output: out, probe: probe, mode: mode, tools: tools),
                                      duration: probe.duration)
             t.converted(file, to: ok ? out : nil)
             if ok {

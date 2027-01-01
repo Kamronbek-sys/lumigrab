@@ -225,8 +225,9 @@ struct DownloadOptions: Codable, Equatable {
     var hwAccel = true
     var hdrHandling: HDRHandling = .keep
 
-    /// Language of the sound for videos that have several ("ru"); empty = the original one.
+    /// Language of the sound for videos that have several: empty = the Mac's if there is one, else the original; `original`; or one of them ("ru").
     var audioLanguage = ""
+    static let original = "original"
     /// Only this part of the video. Belongs to the video on the screen, so it isn't remembered.
     var clip: ClipRange?
 
@@ -240,9 +241,25 @@ struct DownloadOptions: Codable, Equatable {
     /// Re-encoding applies to video downloads only.
     var willReencode: Bool { reencode && mode != .audioOnly }
 
-    /// The language to look for, where the choice of the sound is ours.
+    /// The sound comes along, and choosing it is up to the app.
+    private var takesSound: Bool { mode == .videoAudio || mode == .audioOnly }
+    /// In the Mac's language, and in the original one where a video hasn't got it.
+    var asMacSpeaks: Bool { takesSound && audioLanguage.isEmpty }
+    var wantsOriginal: Bool { takesSound && audioLanguage == Self.original }
+
+    /// What the engine has to look for in the sound, the best first; nothing = the original.
+    var soundFilters: [String] { wantedLanguage.map { ["[language=\($0)]"] } ?? (asMacSpeaks ? MacLanguages.filters : []) }
+
+    /// The same for a video that is known already.
+    func language(in formats: [MediaFormat]) -> String? {
+        if let wantedLanguage { return wantedLanguage }
+        guard asMacSpeaks, let l = MacLanguages.main else { return nil }
+        return MacLanguages.first(l, in: formats.filter { $0.hasAudio && !$0.hasVideo }, \.language)?.language
+    }
+
+    /// The language picked by hand.
     var wantedLanguage: String? {
-        guard mode == .videoAudio || mode == .audioOnly,
+        guard takesSound, audioLanguage != Self.original,
               audioLanguage.range(of: "^[A-Za-z0-9-]+$", options: .regularExpression) != nil else { return nil }
         return audioLanguage
     }

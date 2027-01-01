@@ -850,9 +850,9 @@ final class Watch {
         all.first(where: \.original) ?? g?.defaultOption.flatMap { g?.options.firstIndex(of: $0) }.flatMap { i in all.first { $0.id == i } } ?? all.first
     }
 
-    /// The sound a video opens with: in the Mac's language, else in the app's or another one of the Mac, else its own.
+    /// The sound a video opens with: in the Mac's language, else its own.
     private func usual(_ all: [Voice], _ g: AVMediaSelectionGroup?) -> Voice? {
-        MacLanguages.near.lazy.compactMap { MacLanguages.first($0, in: all, \.language) }.first ?? own(all, g)
+        MacLanguages.main.flatMap { MacLanguages.first($0, in: all, \.language) } ?? own(all, g)
     }
 
     var usualVoice: Voice? { usual(voices, deck?.voices) }

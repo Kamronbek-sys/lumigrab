@@ -356,7 +356,7 @@ enum Encoder {
         }
 
         a += audioArgs(s.audio, quality: q)
-        if s.container.isISOBMFF { a += ["-movflags", "+faststart"] }
+        if s.container.isISOBMFF { a += ["-movflags", "+faststart"] + tools.chapterClock }
         if let m = s.container.muxer { a += ["-f", m] }
         a += ["-progress", "pipe:1", "-nostats", output.path]
         return Plan(args: a, output: output, toneMapped: toneMap, hdrLost: hdrLost)

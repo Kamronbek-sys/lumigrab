@@ -54,7 +54,7 @@ enum HDRConverter {
         return "\(Int(kbps.rounded()))k"
     }
 
-    static func arguments(input: URL, output: URL, probe p: MediaProbe, mode: HDRConversion) -> [String] {
+    static func arguments(input: URL, output: URL, probe p: MediaProbe, mode: HDRConversion, tools: Tools) -> [String] {
         var a = ["-hide_banner", "-nostdin", "-y", "-i", input.path,
                  "-map", "0:V:0", "-map", "0:a?", "-map", "0:s?", "-c:s", "mov_text",
                  "-map_metadata", "0", "-map_chapters", "0"]
@@ -75,7 +75,7 @@ enum HDRConverter {
         case .none:
             break
         }
-        a += ["-movflags", "+faststart", "-progress", "pipe:1", "-nostats", output.path]
+        a += tools.chapterClock + ["-movflags", "+faststart", "-progress", "pipe:1", "-nostats", output.path]
         return a
     }
 }

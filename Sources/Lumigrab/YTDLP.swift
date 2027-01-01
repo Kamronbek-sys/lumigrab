@@ -65,6 +65,8 @@ enum YTDLP {
         if let more = plugins ?? ToolLocator.plugins, let y = tools.ytdlp, y == ToolLocator.engineExe, (tools.ytdlpVersion ?? "") >= "2025.02" { a += ["--plugin-dirs", "default", "--plugin-dirs", more.path] }
         if let session { a += ["--cookies", session.path] }
         else if o.cookies.isUsable { a += ["--cookies-from-browser", o.cookies.rawValue] }
+        // Of the ways in which the engine asks YouTube with an account, only this one brings streams with all sizes and languages for the player.
+        if session != nil || o.cookies.isUsable { a += ["--extractor-args", "youtube:player_client=default,web_safari"] }
         // Deno is enabled by default in yt-dlp; enable other runtimes when Deno is missing.
         if tools.deno == nil {
             if let node = tools.node { a += ["--js-runtimes", "node:\(node.path)"] }
@@ -108,7 +110,8 @@ enum YTDLP {
         switch o.mode {
         case .videoAudio:
             // The sound in the wanted language needs a picture without its own; if there is none, the usual choice follows.
-            var spec = o.wantedLanguage.map { "bv\(f)+ba[language=\($0)]/b\(f)[language=\($0)]/" } ?? ""
+            var spec = o.soundFilters.map { "bv\(f)+ba\($0)/" }.joined()
+            if let l = o.wantedLanguage { spec += "b\(f)[language=\(l)]/" }
             spec += "bv*\(f)+ba/b\(f)"
             if o.hdrMode != .hdrOnly { spec += "/bv*+ba/b" }
             a += ["-f", spec]
@@ -120,7 +123,7 @@ enum YTDLP {
             a += ["-f", spec]
             a += containerArgs(container)
         case .audioOnly:
-            let spec = (o.wantedLanguage.map { "ba[language=\($0)]/" } ?? "") + "ba/b"
+            let spec = o.soundFilters.map { "ba\($0)/" }.joined() + "ba/b"
             if o.audioFormat.engineNative {
                 a += ["-f", spec, "-x", "--audio-format", o.audioFormat.rawValue]
                 if !o.audioFormat.isLossless && o.audioFormat != .best {
@@ -226,10 +229,18 @@ enum YTDLP {
     /// File names carry the quality, so "Video [720p H.264].mp4" and "Video [2160p60 HDR10 VP9].mkv"
     /// live side by side instead of one being taken for the other.
     static func fileLabel(_ o: DownloadOptions) -> (args: [String], template: String) {
-        let quality = qualityLabel(o)
+        let quality = qualityLabel(o), language = languageLabel(o)
         // The language the sound really has, and which part it is.
-        return (quality.args, quality.template + (o.wantedLanguage == nil ? "" : "%(language& [{}]|)s")
-                + (o.clip.map { " [\($0.fileLabel)]" } ?? ""))
+        return (quality.args + language.args, quality.template + language.template + (o.clip.map { " [\($0.fileLabel)]" } ?? ""))
+    }
+
+    /// Picked by hand, the language is always named. Otherwise only where a video has several and the name would leave it open:
+    /// the site says "Russian, medium" of a translated sound, "English original (default), medium" of the first one, "medium" of the only one.
+    private static func languageLabel(_ o: DownloadOptions) -> (args: [String], template: String) {
+        if o.wantedLanguage != nil { return ([], "%(language& [{}]|)s") }
+        guard o.wantsOriginal || !o.soundFilters.isEmpty else { return ([], "") }
+        let note = o.wantsOriginal ? ".*\\boriginal\\b" : "(?!.*\\boriginal\\b)(?:.*\\bdubbed\\b|(?:.*\\+)?(?!Default)[^+,|]+, (?:ultralow|low|medium|high)\\b)"
+        return (["--parse-metadata", "video:%(language|)s|%(format_note|)s:^(?:(?P<lg_lang>[A-Za-z0-9-]+)\\|\(note))?"], "%(lg_lang& [{}]|)s")
     }
 
     private static func qualityLabel(_ o: DownloadOptions) -> (args: [String], template: String) {
@@ -306,6 +317,18 @@ enum YTDLP {
 
     static func lastError(in text: String) -> String? {
         text.split(separator: "\n").map(String.init).last(where: { $0.hasPrefix("ERROR:") })
+    }
+
+    /// One video on YouTube is asked for without the account first. Somebody with an account gets fewer streams: the player may be left with
+    /// one small file, 360p in one language. Not so a list: what is private in it would be missing without a word.
+    static func asksAlone(_ url: String, playlist: Bool) -> Bool {
+        youtubeID(url) != nil && !(playlist && looksLikePlaylist(url, yesPlaylist: true))
+    }
+
+    /// What YouTube shows only to somebody it knows.
+    static func needsAccount(_ error: String) -> Bool {
+        let l = error.lowercased()
+        return wantsCookies(error) || l.contains("private video") || l.contains("sign in")
     }
 
     /// The site wants to know who is watching: signing in would help.
@@ -414,7 +437,7 @@ enum FormatPredictor {
         let fmts = info.formats
         switch o.mode {
         case .audioOnly:
-            return Choice(video: nil, audio: bestAudio(fmts, preferAAC: o.audioFormat.prefersAAC, language: o.wantedLanguage))
+            return Choice(video: nil, audio: bestAudio(fmts, preferAAC: o.audioFormat.prefersAAC, language: o.language(in: fmts)))
         case .manual:
             let ids = manual.split(separator: "+").map(String.init)
             let picked = ids.compactMap { id in fmts.first { $0.id == id } }
@@ -433,7 +456,8 @@ enum FormatPredictor {
                 let vo = cands.filter { !$0.hasAudio }
                 if !vo.isEmpty { cands = vo }
             }
-            if let l = o.wantedLanguage {
+            let language = o.language(in: fmts)
+            if let l = language {
                 let silent = cands.filter { !$0.hasAudio }, own = cands.filter { $0.hasAudio && $0.language == l }
                 if !silent.isEmpty, fmts.contains(where: { $0.hasAudio && !$0.hasVideo && $0.language == l }) { cands = silent }
                 else if !own.isEmpty { cands = own }
@@ -464,7 +488,7 @@ enum FormatPredictor {
             let v = cands.min { lexLess(key($0), key($1)) }
             var a: MediaFormat?
             if o.mode == .videoAudio, let v, !v.hasAudio {
-                a = bestAudio(fmts, preferAAC: o.container == .mp4, language: o.wantedLanguage)
+                a = bestAudio(fmts, preferAAC: o.container == .mp4, language: language)
             }
             return Choice(video: v, audio: a)
         }
@@ -500,7 +524,7 @@ enum FormatPredictor {
         }
         if title.isEmpty { return (optionsTitle(o), optionsDescription(o) + (folder.isEmpty ? "" : " → \(folder)")) }
         if let clip = o.clip { title += " · " + clip.title }
-        if let l = o.wantedLanguage, (c.audio ?? c.video)?.language == l { parts.append(MediaNames.language(l) ?? l) }
+        if let l = o.language(in: info.formats), (c.audio ?? c.video)?.language == l, o.wantedLanguage != nil || info.audioLanguages.count > 1 { parts.append(MediaNames.language(l) ?? l) }
         var detail = parts.joined(separator: " + ")
         switch o.mode {
         case .audioOnly: detail += " → \(o.audioFormat == .best ? L("sum.orig") : o.audioFormat.rawValue.uppercased())"

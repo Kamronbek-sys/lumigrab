@@ -10,6 +10,12 @@ struct Tools {
     var bun: URL?
     var ytdlpVersion: String?
     var ffmpegVersion: String?
+    /// Chapters beside subtitles get lost in an MP4 or MOV, unless ffmpeg is told to count in thousandths of a second as it used to.
+    /// Before version 5 it did so by itself and doesn't know the word.
+    var chapterClock: [String] {
+        if let n = ffmpegVersion.flatMap({ Int($0.prefix { $0.isASCII && $0.isNumber }) }), n < 5 { return [] }
+        return ["-movie_timescale", "1000"]
+    }
     var hasZscale = false
     var hasHEVCVideoToolbox = false
     var hasH264VideoToolbox = false
@@ -26,7 +32,15 @@ enum ToolLocator {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Lumigrab", isDirectory: true)
     }
+    #if FIRST_LAUNCH_EVERY_TIME
+    /// Only in the copy for trying out the first launch (scripts/build.sh --first-launch), never in one that is given to people:
+    /// it looks for components nowhere but in a folder of its own, and the folder goes when the app quits.
+    /// The components of the real app are not touched.
+    static var binDir: URL { supportDir.appendingPathComponent("bin-first-launch", isDirectory: true) }
+    static func forget() { try? FileManager.default.removeItem(at: binDir) }
+    #else
     static var binDir: URL { supportDir.appendingPathComponent("bin", isDirectory: true) }
+    #endif
     /// The download engine as an unpacked folder: starts in a fraction of a second.
     static var engineDir: URL { binDir.appendingPathComponent("yt-dlp-engine", isDirectory: true) }
     static var engineExe: URL { engineDir.appendingPathComponent("yt-dlp_macos") }
@@ -35,9 +49,13 @@ enum ToolLocator {
 
 
     static var searchDirs: [String] {
+        #if FIRST_LAUNCH_EVERY_TIME
+        return [binDir.path]
+        #else
         let home = NSHomeDirectory()
         return [binDir.path, "/opt/homebrew/bin", "/usr/local/bin", "\(home)/.deno/bin",
                 "\(home)/.local/bin", "\(home)/.bun/bin", "/opt/local/bin", "/usr/bin", "/bin"]
+        #endif
     }
 
     static func find(_ name: String) -> URL? {
@@ -168,7 +186,19 @@ final class ToolInstaller: NSObject, URLSessionDownloadDelegate, @unchecked Send
 
     var onProgress: (@Sendable (Double) -> Void)?
     private var continuation: CheckedContinuation<URL, Error>?
-    private lazy var session = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
+    private lazy var session: URLSession = {
+        let c = URLSessionConfiguration.default
+        c.timeoutIntervalForRequest = 30   // with nothing coming; what has come is not lost
+        return URLSession(configuration: c, delegate: self, delegateQueue: nil)
+    }()
+    /// What has come of a download that broke off: the next try goes on from there.
+    private var begun: [URL: Data] = [:]
+
+    /// What went wrong, in words that help. The address and the number are for whoever is asked about it.
+    static func words(_ error: Error) -> String {
+        guard let e = error as? URLError, (-2000 ... -1000).contains(e.errorCode) else { return error.localizedDescription }
+        return L("yt.net") + " (" + [e.failingURL?.host(), "\(e.errorCode)"].compactMap { $0 }.joined(separator: ", ") + ")"
+    }
 
     static func items(for tools: Tools) -> [Item] {
         #if arch(arm64)
@@ -197,12 +227,16 @@ final class ToolInstaller: NSObject, URLSessionDownloadDelegate, @unchecked Send
         var lastError: Error = InstallError.http(404)
         var file: URL?
         outer: for url in item.urls {
-            for attempt in 0..<3 {
+            // A begun download may have become too old to go on with: that costs a try of its own.
+            for attempt in 0..<(begun[url] == nil ? 3 : 4) {
                 do {
                     file = try await download(url)
+                    begun[url] = nil
                     break outer
                 } catch {
                     lastError = error
+                    begun[url] = (error as? URLError)?.downloadTaskResumeData
+                    if (error as? URLError)?.code == .notConnectedToInternet { break outer }
                     try? await Task.sleep(nanoseconds: UInt64(attempt + 1) * 700_000_000)
                 }
             }
@@ -262,7 +296,7 @@ final class ToolInstaller: NSObject, URLSessionDownloadDelegate, @unchecked Send
     private func download(_ url: URL) async throws -> URL {
         try await withCheckedThrowingContinuation { c in
             self.continuation = c
-            self.session.downloadTask(with: url).resume()
+            (self.begun[url].map { self.session.downloadTask(withResumeData: $0) } ?? self.session.downloadTask(with: url)).resume()
         }
     }
 
