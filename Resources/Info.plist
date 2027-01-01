@@ -32,9 +32,9 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
+    <string>2.0</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>2</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.video</string>
     <key>LSMinimumSystemVersion</key>
@@ -42,7 +42,7 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSHumanReadableCopyright</key>
-    <string>© 2026 Lumigrab</string>
+    <string>© 2027 Lumigrab</string>
     <key>NSDownloadsFolderUsageDescription</key>
     <string>Lumigrab saves videos to your Downloads folder.</string>
 </dict>

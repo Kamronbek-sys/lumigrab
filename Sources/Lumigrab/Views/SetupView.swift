@@ -1,98 +1,68 @@
 import AppKit
 import SwiftUI
 
+/// The first launch: what the app still needs, on needlework.
 struct SetupView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let t = model.tools
-        ScrollView {
-            VStack(spacing: 22) {
-                Image(nsImage: AppIcon.shared.image)
-                    .resizable()
-                    .frame(width: 112, height: 112)
-                    .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
-
-                VStack(spacing: 8) {
-                    Text(L("setup.welcome")).font(.largeTitle.weight(.bold))
-                    Text(L("setup.sub"))
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+        ZStack {
+            SuzaniFill(underButtons: true)
+            VStack(spacing: 18) {
+                Image(nsImage: AppIcon.shared.image).resizable().interpolation(.high).frame(width: 84, height: 84).accessibilityHidden(true)
+                VStack(spacing: 6) {
+                    Text(L("setup.welcome")).font(.title.weight(.bold))
+                    Text(L("setup.sub")).foregroundStyle(Theme.dim)
                 }
-
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: 0) {
-                    ComponentRow(name: L("c.engine"), detail: L("c.engine.d"), ok: t.ytdlp != nil)
-                    Divider()
-                    ComponentRow(name: L("c.video"), detail: L("c.video.d"), ok: t.ffmpeg != nil)
-                    Divider()
-                    ComponentRow(name: L("c.probe"), detail: L("c.probe.d"), ok: t.ffprobe != nil)
-                    Divider()
-                    ComponentRow(name: L("c.js"), detail: L("c.js.d"), ok: t.hasJSRuntime)
+                    part(L("c.engine"), L("c.engine.d"), t.ytdlp != nil)
+                    part(L("c.video"), L("c.video.d"), t.ffmpeg != nil)
+                    part(L("c.probe"), L("c.probe.d"), t.ffprobe != nil)
+                    part(L("c.js"), L("c.js.d"), t.hasJSRuntime)
                 }
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.separator, lineWidth: 0.5))
-                .frame(maxWidth: 600)
-
                 if model.installing {
-                    VStack(spacing: 8) {
-                        ProgressView(value: model.installProgress)
-                        Text(model.installStatus).font(.callout).foregroundStyle(.secondary)
+                    VStack(spacing: 9) {
+                        LoadBar(value: model.installProgress, height: 12)
+                        Text(model.installStatus).font(.callout).monospacedDigit().foregroundStyle(Theme.dim)
                     }
-                    .frame(maxWidth: 420)
                 } else {
-                    Button {
-                        Task { await model.installTools() }
-                    } label: {
-                        Label(L("setup.install"), systemImage: "arrow.down.app.fill")
-                            .font(.headline)
-                            .padding(.horizontal, 10)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.extraLarge)
+                    Button { Task { await model.installTools() } } label: { Label(L("setup.install"), systemImage: "arrow.down.to.line") }
+                        .buttonStyle(PrimaryButtonStyle(wide: true, height: 44))
+                        .keyboardShortcut(.defaultAction)
                 }
-
                 if let e = model.installError {
-                    Label(e, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                        .frame(maxWidth: 600)
+                    Label(e, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(Theme.warn).fixedSize(horizontal: false, vertical: true)
                 }
-
-                VStack(spacing: 10) {
-                    Text(L("setup.foot")).multilineTextAlignment(.center)
-                    Button(L("checkAgain")) { Task { await model.refreshTools() } }
-                        .disabled(model.installing)
+                VStack(spacing: 4) {
+                    Text(L("setup.foot")).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    Button(L("checkAgain")) { Task { await model.refreshTools() } }.buttonStyle(LinkButtonStyle()).disabled(model.installing)
                 }
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: 600)
-            }
-            .padding(40)
-            .frame(maxWidth: .infinity)
-        }
-    }
-}
-
-private struct ComponentRow: View {
-    let name: String
-    let detail: String
-    let ok: Bool
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: ok ? "checkmark.circle.fill" : "circle.dashed")
-                .font(.title2)
-                .foregroundStyle(ok ? .green : .secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.headline)
-                Text(detail).font(.callout).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Text(ok ? L("installed") : L("notInstalled"))
                 .font(.caption)
-                .foregroundStyle(ok ? .secondary : .tertiary)
+                .foregroundStyle(Theme.dim)
+            }
+            .padding(26)
+            .frame(width: 440)
+            .background { RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.background).strokeBorder(Theme.line, lineWidth: 1) }
+            .shadow(color: .black.opacity(0.35), radius: 28, y: 12)
+            .padding(.vertical, 20)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .foregroundStyle(Theme.ink)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func part(_ name: String, _ about: String, _ ok: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: ok ? "checkmark.circle.fill" : "circle.dashed").foregroundStyle(ok ? Theme.good : Theme.dim)
+            Text(name).fontWeight(.medium)
+            Spacer(minLength: 8)
+            Text(about).font(.callout).foregroundStyle(Theme.dim).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(minHeight: 32)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(ok ? L("installed") : L("notInstalled"))
     }
 }

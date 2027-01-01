@@ -10,7 +10,7 @@ struct LumigrabInstallerApp: App {
         Localizer.savesChoice = false
         InstallerView.systemLanguage = Localizer.systemLanguage()
         // First install: the Mac's language. Reinstall or update: the language Lumigrab already uses,
-        // so pressing Continue never changes it.
+        // so installing never changes it.
         if let saved = InstallerEngine.savedLanguage() { Localizer.shared.override = saved }
     }
 

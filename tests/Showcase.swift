@@ -1,11 +1,17 @@
 // Renders feature screenshots for release pages offscreen (no screen access needed): real videos are
 // analysed by the app; the queue shows downloads in different stages.
-// Usage: scripts/showcase.sh <out-dir> [language, default ru]
+// Usage: scripts/showcase.sh <out-dir> [language, default ru] [few|about|pages]
+// With "pages" every page of the app is shown once. $SHOW_FOLDER holds files that the app has downloaded before: they are
+// the finished ones and the library; three more start downloading there. "pages rest" leaves out the first page and the player.
+// With "few" YouTube is asked only twice (one search, one video): five pictures, and nothing in them is made up.
 import AppKit
 import SwiftUI
 
 @main
 struct Showcase {
+    /// A window that stays beside every screen; an ordinary one is brought back by the system.
+    final class Outside: NSWindow { override func constrainFrameRect(_ r: NSRect, to screen: NSScreen?) -> NSRect { r } }
+
     static let hdrURL = "https://www.youtube.com/watch?v=FcEVbVrNIyg"       // 4K60 HDR10
     static let dolbyURL = "https://www.youtube.com/watch?v=7PvIPoPy34s"     // 8K60 HDR
     static let dubbedURL = "https://www.youtube.com/watch?v=0e3GPea1Tyg"    // many audio languages
@@ -14,19 +20,20 @@ struct Showcase {
     static let natureURL = "https://www.youtube.com/watch?v=DUxafByOGSY"    // 8K60 HDR
 
     @MainActor
-    static func render<V: View>(_ view: V, size: CGSize, to path: String, dark: Bool,
-                                steps: [(at: Int, run: (NSWindow) -> Void)] = []) async {
-        let host = NSHostingView(rootView: view.environment(AppModel.shared))
+    static func render<V: View>(_ view: V, size: CGSize, to path: String, dark: Bool) async {
+        let host = NSHostingView(rootView: view.environment(AppModel.shared).environment(\.locale, Localizer.shared.locale))
+        host.safeAreaRegions = []
         host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        let win = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .resizable],
+        let win = Outside(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .resizable, .fullSizeContentView],
                            backing: .buffered, defer: false)
+        win.titlebarAppearsTransparent = true
+        win.titleVisibility = .hidden
         win.appearance = host.appearance
         win.contentView = host
         win.setFrameOrigin(NSPoint(x: -20000, y: -20000))
         win.orderFrontRegardless()
-        for i in 0..<14 {
+        for _ in 0..<14 {
             host.layoutSubtreeIfNeeded()
-            for step in steps where step.at == i { step.run(win) }
             try? await Task.sleep(nanoseconds: 300_000_000)
         }
         let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
@@ -36,52 +43,31 @@ struct Showcase {
         print("saved \(path)")
     }
 
-    /// A click at a point given in window points from the top-left corner.
-    @MainActor
-    static func click(_ win: NSWindow, _ x: CGFloat, _ y: CGFloat) {
-        let loc = NSPoint(x: x, y: win.contentLayoutRect.height - y)
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            if let e = NSEvent.mouseEvent(with: type, location: loc, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                          windowNumber: win.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
-                win.sendEvent(e)
-            }
-        }
-    }
-
-    /// Scrolls the settings column (the tallest scroll view on the left) down by `dy` points.
-    @MainActor
-    static func scrollLeft(_ win: NSWindow, _ dy: CGFloat) {
-        func all(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(all) }
-        let candidates = all(win.contentView!).compactMap { $0 as? NSScrollView }
-            .filter { $0.convert($0.bounds, to: nil).minX < 300 && $0.bounds.height > 300 }
-        guard let sv = candidates.max(by: { $0.bounds.height < $1.bounds.height }), let doc = sv.documentView else {
-            print("no scroll view"); return
-        }
-        let clip = sv.contentView
-        let maxY = max(0, doc.frame.height - clip.bounds.height)
-        var p = clip.bounds.origin
-        p.y = doc.isFlipped ? min(maxY, p.y + dy) : max(0, p.y - dy)
-        clip.scroll(to: p)
-        sv.reflectScrolledClipView(clip)
-    }
-
     @MainActor
     static func analyze(_ url: String) async -> VideoInfo {
         let m = AppModel.shared
-        m.urlText = url
-        m.analyze()
+        m.clearInfo()
+        m.open(url)
         while m.isAnalyzing { try? await Task.sleep(nanoseconds: 200_000_000) }
         guard let info = m.currentInfo else { print("analysis failed: \(url)"); exit(1) }
+        print("analysed \(info.title)")
         return info
     }
+
+    /// The other analysed videos stand beside the one that is shown.
+    @MainActor static var others: [FoundVideo] = []
 
     /// Shows an already analysed video, as if its link had just been analysed.
     @MainActor
     static func show(_ info: VideoInfo, _ url: String) {
         let m = AppModel.shared
+        let v = FoundVideo(info: info, link: url)
+        m.go(.home)
         m.urlText = url
+        m.subject = v
+        m.listing = .init(kind: .link, videos: [v], others: others.filter { $0.key != v.key })
         m.info = info
-        m.analyzedURL = m.normalizedURL
+        m.analyzedURL = m.targetURL
     }
 
     @MainActor
@@ -107,8 +93,136 @@ struct Showcase {
         t.summary.components(separatedBy: "≈ ").last ?? ""
     }
 
+    /// A picture with the window's own buttons.
+    @MainActor
+    static func shot<V: View>(_ view: V, size: CGSize?, sheet: Bool = false, to path: String) async {
+        let host = NSHostingView(rootView: view.environment(AppModel.shared).environment(\.locale, Localizer.shared.locale))
+        host.safeAreaRegions = []
+        let size = size ?? host.fittingSize
+        let win = Outside(contentRect: NSRect(origin: .zero, size: size), styleMask: sheet ? [.borderless] : [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        win.titlebarAppearsTransparent = true
+        win.titleVisibility = .hidden
+        win.appearance = NSAppearance(named: .darkAqua)
+        win.contentView = host
+        win.setFrameOrigin(NSPoint(x: -20000, y: -20000))
+        win.orderFrontRegardless()
+        for _ in 0..<20 { host.layoutSubtreeIfNeeded(); try? await Task.sleep(nanoseconds: 300_000_000) }
+        let whole = host.superview ?? host
+        let rep = whole.bitmapImageRepForCachingDisplay(in: whole.bounds)!
+        whole.cacheDisplay(in: whole.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
+        win.orderOut(nil)
+        print("saved \(path) \(rep.pixelsWide)×\(rep.pixelsHigh)")
+    }
+
+    @MainActor
+    static func few(_ out: String) async {
+        let m = AppModel.shared, size = CGSize(width: 1440, height: 860)
+        m.go(.home)
+        m.urlText = "4K HDR nature"; m.find()
+        for _ in 0..<60 { if !m.isSearching, (m.listing?.videos.count ?? 0) > 11 { break }; try? await Task.sleep(nanoseconds: 250_000_000) }
+        guard m.listing?.videos.isEmpty == false else { print("nothing found: \(m.analyzeError ?? "-")"); exit(1) }
+        await shot(MainView(), size: size, to: "\(out)/1-search.png")
+        _ = await analyze(hdrURL)
+        m.tab = .custom; m.options = DownloadOptions()
+        // The other videos of its channel, which the app brings by itself.
+        for _ in 0..<60 where (m.listing?.videos.count ?? 0) < 8 { try? await Task.sleep(nanoseconds: 250_000_000) }
+        print("beside it: \(m.listing?.videos.count ?? 0)")
+        await shot(MainView(), size: size, to: "\(out)/2-video.png")
+        await shot(FormatsSheet(), size: CGSize(width: 880, height: 600), sheet: true, to: "\(out)/3-formats.png")
+        m.go(.settings)
+        await shot(MainView(), size: size, to: "\(out)/4-settings.png")
+        await shot(AboutView(), size: nil, to: "\(out)/5-about.png")
+        exit(0)
+    }
+
+    /// One picture of each page. Nothing is made up: the videos are played and downloaded here.
+    @MainActor
+    static func pages(_ out: String) async {
+        guard let folder = ProcessInfo.processInfo.environment["SHOW_FOLDER"] else { print("SHOW_FOLDER is missing"); exit(1) }
+        let m = AppModel.shared, size = CGSize(width: 1440, height: 860)
+        let spring = "https://www.youtube.com/watch?v=WhWc3b3KhnY", nature = "https://www.youtube.com/watch?v=LXb3EKWsInQ"
+        func wait(_ seconds: Double, _ done: () -> Bool) async { for _ in 0..<Int(seconds * 5) where !done() { try? await Task.sleep(for: .milliseconds(200)) } }
+        m.options.outputPath = folder
+
+        // Found the way the user finds them: the app keeps the lasting address of a channel, not its @name.
+        for link in ["https://www.youtube.com/@BlenderStudio", "https://www.youtube.com/@NASA", "https://www.youtube.com/channel/UCYq-iAOSZBvoUxvfzwKIZWA"] {
+            do { for c in try await m.picker.find(link).prefix(1) { m.channels.follow(c) } } catch { print("no channel \(link): \(error)") }
+        }
+        await m.refreshChannels(olderThan: 0)
+        let news = m.news.videos
+        print("news: \(news.count), " + m.channels.all.map { "\($0.name) \($0.videos.count)" }.joined(separator: ", "))
+        if !CommandLine.arguments.contains("rest") {
+        // 1. The first page with what is new in three channels.
+        m.go(.home)
+        await shot(MainView(), size: size, to: "\(out)/1-home.png")
+
+        // 2. A video that is being watched, with the real picture of that moment.
+        let film = await analyze(spring), filmVideo = FoundVideo(info: film, link: spring), w = m.watch
+        w.habits = .init(); w.habits.muted = true
+        m.watch(filmVideo, in: [filmVideo] + news.filter { $0.key != filmVideo.key })
+        await wait(40) { w.phase == .ready && w.time > 0.5 }
+        print("plays: \(w.phase) \(w.time)")
+        for t in [72.0] {
+            w.jump(to: t); w.play()
+            await wait(25) { w.time > t + 7 }
+            w.pause()
+            guard let picture = await w.still() else { print("no picture at \(t)"); continue }
+            print("picture \(picture.width)×\(picture.height)")
+            w.habits.muted = false   // it stands still, so nothing is heard
+            w.screen.still = NSImage(cgImage: picture, size: .zero)
+            await shot(MainView(), size: size, to: "\(out)/2-watch.png")
+            w.screen.still = nil
+            w.habits.muted = true
+        }
+        w.close()
+
+        }
+
+        // 3. Downloads: two run, one waits, and behind them what is done.
+        func files() -> [(path: String, key: String?)] {
+            ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { ["mkv", "mp4", "mp3", "webm"].contains(($0 as NSString).pathExtension) }.map { (path: folder + "/" + $0, key: nil) }
+        }
+        guard let ffprobe = m.tools.ffprobe else { print("no ffprobe"); exit(1) }
+        let saved = files().compactMap { SavedFile(path: $0.path, key: nil) }.sorted { $0.date > $1.date }, natureKey = "youtube LXb3EKWsInQ"
+        var done: [DownloadTask] = []
+        for f in saved {
+            guard let link = f.link, let media = await MediaInspector.inspect(f.url, ffprobe: ffprobe) else { continue }
+            let t = DownloadTask(url: link, title: f.title, thumbnail: f.cover, summary: f.quality ?? "", options: DownloadOptions(), manualSpec: nil, isPlaylist: false, formatKinds: [:])
+            t.status = .done; t.progress = 1; t.sizeText = Fmt.bytes(f.size); t.outputFiles = [f.url]; t.media = [media]
+            done.append(t)
+        }
+        var seen: Set<String> = [natureKey]
+        m.downloads.tasks = zip(saved.filter { $0.link != nil }, done).filter { f, _ in seen.insert(f.key ?? f.path).inserted && !(f.quality ?? "").hasPrefix("144p") }.map(\.1)
+        m.downloads.speedLimit = 9_000_000; m.downloads.maxConcurrent = 2
+        var costa = FoundVideo(link: nature); costa.title = "COSTA RICA IN 4K 60fps HDR (ULTRA HD)"
+        costa.cover = URL(string: "https://i.ytimg.com/vi/LXb3EKWsInQ/hq720.jpg")
+        for v in [costa] + news.filter({ v in v.key != costa.key && !saved.contains { $0.key == v.historyKey } }).prefix(2) { m.quick(v, to: .computer) }
+        await wait(120) { m.downloads.tasks.filter { $0.status == .downloading && $0.progress > 0.15 && !$0.speed.isEmpty }.count > 1 }
+        m.go(.downloads)
+        await shot(MainView(), size: size, to: "\(out)/3-downloads.png")
+        for t in m.downloads.tasks where !t.isFinished { m.downloads.cancel(t) }
+        try? await Task.sleep(for: .seconds(3))
+
+        // 4. The library.
+        m.library.reload(files())
+        m.go(.library)
+        await shot(MainView(), size: size, to: "\(out)/4-library.png")
+        print("library: \(m.library.files.count)")
+
+        // 5. What is inside a file.
+        if let t = done.first(where: { $0.media.contains { $0.video?.hdr != nil } }) ?? done.first { await shot(MediaSheet(task: t), size: CGSize(width: 620, height: 520), sheet: true, to: "\(out)/5-info.png") }
+        // 6. The settings, with the folder that the app has at first.
+        m.options.outputPath = DownloadOptions().outputPath
+        m.go(.settings)
+        await shot(MainView(), size: size, to: "\(out)/6-settings.png")
+        m.downloads.tasks = []
+        exit(0)
+    }
+
     @MainActor
     static func main() async {
+        setvbuf(stdout, nil, _IOLBF, 0)
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.accessory)
         Localizer.savesChoice = false   // never touch a saved language
@@ -117,6 +231,9 @@ struct Showcase {
         let m = AppModel.shared
         m.options = DownloadOptions()
         await m.refreshTools()
+        if CommandLine.arguments.contains("about") { await shot(AboutView(), size: nil, to: "\(out)/5-about.png"); exit(0) }
+        if CommandLine.arguments.contains("few") { await few(out) }
+        if CommandLine.arguments.contains("pages") { await pages(out) }
 
         // Real videos.
         let talk = await analyze(talkURL)
@@ -125,6 +242,8 @@ struct Showcase {
         let dolby = await analyze(dolbyURL)
         let dubbed = await analyze(dubbedURL)
         let hdr = await analyze(hdrURL)
+
+        others = [(hdr, hdrURL), (dolby, dolbyURL), (nature, natureURL), (dubbed, dubbedURL), (talk, talkURL), (music, musicURL)].map { FoundVideo(info: $0, link: $1) }
 
         // The queue: six downloads in different stages.
         var o = DownloadOptions()
@@ -170,26 +289,27 @@ struct Showcase {
         m.downloads.tasks = [tHDR, tDub, tApple, tTalk, tNature, tMusic]
 
         let size = CGSize(width: 1600, height: 900)
-        // 1. HDR video analysed, six downloads in the queue.
-        m.options = DownloadOptions(); m.options.hdrConversion = .appleHDR
-        await render(MainView(), size: size, to: "\(out)/01-hdr-queue.png", dark: true)
+        // 1. An HDR video with its devices, others beside it.
+        m.tab = .fast; m.last = .computer
+        show(hdr, hdrURL)
+        await render(MainView(), size: size, to: "\(out)/01-one-click.png", dark: true)
 
-        // 2. Dubbed video: every audio language in the format table.
+        // 2. Six downloads in the queue.
+        m.go(.downloads)
+        await render(MainView(), size: size, to: "\(out)/02-queue.png", dark: false)
+
+        // 3. Dubbed video: every audio language in the format table.
         show(dubbed, dubbedURL)
-        m.options = DownloadOptions()
-        await render(MainView(), size: size, to: "\(out)/02-multilang-formats.png", dark: false,
-                     steps: [(2, { _ in m.formatsTabRequest += 1 }), (5, { click($0, size.width - 671, 338) })])   // then "Show audio tracks" in the banner
+        await render(FormatsSheet(), size: CGSize(width: 880, height: 600), to: "\(out)/03-multilang-formats.png", dark: false)
 
-        // 3. Dubbed video: the settings tell how many languages there are.
-        await render(MainView(), size: size, to: "\(out)/03-multilang-settings.png", dark: true)
-
-        // 4. What is inside a finished file: HDR10 metadata, Dolby Atmos, languages.
+        // 4. What is inside a finished file: HDR10 metadata, languages.
         await render(MediaSheet(task: tNature), size: CGSize(width: 640, height: 420), to: "\(out)/04-file-info.png", dark: true)
 
         // 5. Subtitles as a separate track.
+        m.tab = .custom
         show(talk, talkURL)
         m.options = DownloadOptions(); m.options.subtitles = true; m.options.subtitleLangs = "ru"
-        await render(MainView(), size: size, to: "\(out)/05-subtitles.png", dark: false, steps: [(4, { scrollLeft($0, 470) })])
+        await render(MainView(), size: size, to: "\(out)/05-subtitles.png", dark: false)
 
         // 6. Audio only: MP3 320 kbit/s.
         show(music, musicURL)
@@ -200,8 +320,9 @@ struct Showcase {
         show(hdr, hdrURL)
         m.options = DownloadOptions(); m.options.reencode = true; m.options.outContainer = .mov
         m.options.outVideo = .hevc; m.options.outAudio = .aac
-        await render(MainView(), size: size, to: "\(out)/07-converter.png", dark: false, steps: [(4, { scrollLeft($0, 420) })])
+        await render(MainView(), size: size, to: "\(out)/07-converter.png", dark: false)
 
+        m.tab = .fast
         m.downloads.tasks = []
         exit(0)
     }

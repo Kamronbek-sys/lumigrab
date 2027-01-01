@@ -10,8 +10,9 @@ struct LumigrabApp: App {
         Window("Lumigrab", id: "main") {
             ContentView()
                 .environment(model)
-                .frame(minWidth: 1060, minHeight: 700)
+                .frame(minWidth: 680, minHeight: 600)
         }
+        .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1240, height: 820)
         .commands {
             CommandGroup(replacing: .appInfo) { AboutMenuButton() }
@@ -35,9 +36,9 @@ struct LumigrabApp: App {
             CommandMenu(L("menu.download")) {
                 Button(L("menu.pasteAnalyze")) { model.pasteAndAnalyze() }
                     .keyboardShortcut("v", modifiers: [.command, .shift])
-                Button(L("menu.analyze")) { model.analyze() }
+                Button(L("menu.analyze")) { model.reload() }
                     .keyboardShortcut("r", modifiers: .command)
-                Button(L("download")) { model.startDownload() }
+                Button(L("download")) { model.fetch(model.tab == .fast ? model.last : nil) }
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!model.canDownload)
                 Divider()
@@ -59,6 +60,7 @@ struct LumigrabApp: App {
         Window(L("menu.about"), id: "about") {
             AboutView()
         }
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
     }
 }
@@ -71,15 +73,34 @@ struct AboutMenuButton: View {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    // A video in its small window goes on without the large one.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { MainActor.assumeIsolated { !AppModel.shared.watch.out } }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        MainActor.assumeIsolated { MenuCleaner.registerDefaults() }
+        MainActor.assumeIsolated {
+            Traces.begin()
+            MenuCleaner.registerDefaults()
+            Notices.shared.onAnswer = { button, info in
+                // The Mac brings the app to the front, but leaves a window in the Dock where it is.
+                if ["open", "play", "signIn"].contains(button), let w = NSApp.windows.first(where: { $0.isMiniaturized }) { w.deminiaturize(nil) }
+                AppModel.shared.answer(button, info)
+            }
+            Notices.shared.start()
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             MenuCleaner.install()
+            DockIcon.shared.follow(AppModel.shared)
+            SmallWindow.shared.allClosed = { NSApp.terminate(nil) }
+        }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        MainActor.assumeIsolated {
+            AppModel.shared.looked()
+            Notices.shared.look()
         }
     }
 
@@ -100,6 +121,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        MainActor.assumeIsolated { AppModel.shared.downloads.save() }
+        MainActor.assumeIsolated { AppModel.shared.downloads.save(); AppModel.shared.account.takeBackAll() }
+        // All that was fetched, and nothing that was downloaded.
+        Traces.end()
     }
 }

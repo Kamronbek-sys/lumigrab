@@ -5,12 +5,15 @@ import SwiftUI
 
 @main
 struct InstallerSnapshot {
+    /// A window that stays beside every screen; an ordinary one is brought back by the system.
+    final class Outside: NSWindow { override func constrainFrameRect(_ r: NSRect, to screen: NSScreen?) -> NSRect { r } }
+
     @MainActor
     static func render<V: View>(_ view: V, to path: String, dark: Bool) async {
-        let size = CGSize(width: 720, height: 480)
+        let size = CGSize(width: 720, height: 592)   // with the title bar
         let host = NSHostingView(rootView: view)
         host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        let win = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .fullSizeContentView],
+        let win = Outside(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                            backing: .buffered, defer: false)
         win.titlebarAppearsTransparent = true
         win.appearance = host.appearance
@@ -39,12 +42,11 @@ struct InstallerSnapshot {
         let langs = args.count > 2 ? Array(args[2...]) : ["uz"]
         for (n, lang) in langs.enumerated() {
             Localizer.shared.override = lang
-            let dark = n % 2 == 0
-            await render(InstallerView(), to: "\(out)/\(lang)-1-language.png", dark: dark)
-            await render(InstallerView(step: .ready), to: "\(out)/\(lang)-2-ready.png", dark: !dark)
-            await render(InstallerView(step: .installing, status: L("ins.installing")), to: "\(out)/\(lang)-3-installing.png", dark: dark)
-            await render(InstallerView(step: .done), to: "\(out)/\(lang)-4-done.png", dark: !dark)
-            await render(InstallerView(step: .failed(L("ins.stillRunning"))), to: "\(out)/\(lang)-5-failed.png", dark: dark)
+            let dark = n % 2 == 0, only = ProcessInfo.processInfo.environment["LOOK"]   // "dark" or "light": all of them that way
+            await render(InstallerView(), to: "\(out)/\(lang)-1-language.png", dark: only.map { $0 == "dark" } ?? dark)
+            await render(InstallerView(step: .installing, status: L("ins.installing")), to: "\(out)/\(lang)-2-installing.png", dark: only.map { $0 == "dark" } ?? dark)
+            await render(InstallerView(step: .done), to: "\(out)/\(lang)-3-done.png", dark: only.map { $0 == "dark" } ?? !dark)
+            await render(InstallerView(step: .failed(L("ins.stillRunning"))), to: "\(out)/\(lang)-4-failed.png", dark: only.map { $0 == "dark" } ?? dark)
         }
     }
 }

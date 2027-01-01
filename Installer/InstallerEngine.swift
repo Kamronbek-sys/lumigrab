@@ -11,7 +11,7 @@ enum InstallerEngine {
         case stillRunning
         var errorDescription: String? {
             switch self {
-            case .missingPayload: "Lumigrab.app is missing from the installer."
+            case .missingPayload: L("ins.missing")
             case .stillRunning: L("ins.stillRunning")
             }
         }

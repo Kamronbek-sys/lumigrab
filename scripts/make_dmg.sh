@@ -20,20 +20,22 @@ INS="$BUILD/$INS_NAME.app"
 EXE="LumigrabInstaller"
 DIST=dist
 DMG="$DIST/Lumigrab-$VERSION.dmg"
-VOL="Lumigrab"
+VOL="Lumigrab $VERSION"   # with the version, so an older disk image may stay open beside it
 MNT="/Volumes/$VOL"
 
+# What goes to people speaks every language: a missing translation stops the build here.
+python3 scripts/check_l10n.py --release
 [[ "${1:-}" == "--skip-app" ]] || ./scripts/build.sh
 [[ -d "$BUILD/Lumigrab.app" && -f "$BUILD/icon/Assets.car" ]] || { echo "Run scripts/build.sh first"; exit 1; }
 
-echo "==> Backgrounds…"
+echo "==> Background…"
 BG="$BUILD/background"
 rm -rf "$BG"
-swift scripts/make_background.swift "$BG"
+./scripts/make_background.sh "$BG"
 
 echo "==> Compiling the installer (universal: Apple Silicon + Intel)…"
 SDK=$(xcrun --sdk macosx --show-sdk-path)
-SRC=(Installer/*.swift Sources/Lumigrab/Localization.swift Sources/Lumigrab/MenuCleaner.swift)
+SRC=(Installer/*.swift Sources/Lumigrab/{Localization,MenuCleaner,AboutApp}.swift Sources/Lumigrab/Views/{Theme,Suzani}.swift)
 for arch in arm64 x86_64; do
   xcrun swiftc -O -swift-version 5 -parse-as-library -sdk "$SDK" -target "$arch-apple-macos14.0" \
     -o "$BUILD/installer-$arch" "${SRC[@]}"
@@ -43,11 +45,10 @@ lipo -create "$BUILD/installer-arm64" "$BUILD/installer-x86_64" -output "$BUILD/
 echo "==> Installer bundle…"
 rm -rf "$INS"
 R="$INS/Contents/Resources"
-mkdir -p "$INS/Contents/MacOS" "$R/Localization" "$R/Background"
+mkdir -p "$INS/Contents/MacOS" "$R/Localization"
 cp "$BUILD/installer" "$INS/Contents/MacOS/$EXE"
 cp "$BUILD/icon/AppIcon.icns" "$BUILD/icon/Assets.car" "$R/"
 cp Installer/Localization/*.json "$R/Localization/"
-cp "$BG/installer-light.png" "$BG/installer-dark.png" "$R/Background/"
 ditto "$BUILD/Lumigrab.app" "$R/Lumigrab.app"
 
 # Info.plist and one .lproj per language: Finder shows the installer's name in the Mac's language.
@@ -72,7 +73,7 @@ plistlib.dump({
     "LSMinimumSystemVersion": "14.0",
     "LSApplicationCategoryType": "public.app-category.utilities",
     "NSHighResolutionCapable": True,
-    "NSHumanReadableCopyright": "© 2026 kdsaidov · GPL-3.0",
+    "NSHumanReadableCopyright": plistlib.load(open("Resources/Info.plist", "rb"))["NSHumanReadableCopyright"],
 }, open(f"{ins}/Contents/Info.plist", "wb"))
 for code in codes:
     name = json.load(open(f"Installer/Localization/{code}.json"))["ins.bundleName"].replace('"', '\\"')
@@ -106,7 +107,7 @@ detach() {
 }
 trap detach EXIT
 
-# The window: 660×400 content, no toolbar, the generated background, the installer in its pool of light.
+# The window: 660×400 content, no toolbar, the drawn background, the installer on its shelf.
 if osascript >/dev/null <<EOF
 tell application "Finder"
   tell disk "$VOL"
@@ -127,7 +128,7 @@ tell application "Finder"
     set shows item info of o to false
     set shows icon preview of o to false
     set background picture of o to file ".background:background.tiff"
-    set position of item "$INS_NAME.app" of w to {330, 180}
+    set position of item "$INS_NAME.app" of w to {330, 234}
     update without registering applications
     delay 1
     close

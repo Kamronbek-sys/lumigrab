@@ -148,10 +148,10 @@ enum OutAudioCodec: String, Codable, CaseIterable, Identifiable {
         case .mp3: "MP3"
         case .opus: "Opus"
         case .vorbis: "Vorbis"
-        case .flac: "FLAC (lossless)"
-        case .alac: "ALAC (Apple lossless)"
-        case .pcm16: "PCM 16-bit (lossless)"
-        case .pcm24: "PCM 24-bit (lossless)"
+        case .flac: "FLAC (\(L("af.lossless")))"
+        case .alac: "ALAC (Apple, \(L("af.lossless")))"
+        case .pcm16: "PCM 16-bit (\(L("af.lossless")))"
+        case .pcm24: "PCM 24-bit (\(L("af.lossless")))"
         case .ac3: "AC-3 (Dolby Digital)"
         case .eac3: "E-AC-3 (Dolby Digital Plus)"
         case .wma: "WMA"
@@ -382,7 +382,8 @@ enum Encoder {
 
     // MARK: Audio-only formats that the download engine can't produce by itself
 
-    static func audioPlan(input: URL, format: AudioFormat, quality: AudioQuality) -> Plan? {
+    /// `native`: also the formats the engine makes itself, for a file that didn't come from it just now.
+    static func audioPlan(input: URL, format: AudioFormat, quality: AudioQuality, native: Bool = false) -> Plan? {
         let q: EncodeQuality = switch quality {
         case .best, .k320: .max
         case .k256: .high
@@ -397,6 +398,11 @@ enum Encoder {
         case .eac3: codecArgs = audioArgs(.eac3, quality: q)
         case .wma: codecArgs = audioArgs(.wma, quality: q); muxer = "asf"
         case .m4r: codecArgs = ["-c:a", "aac", "-b:a", q.pick("256k", "256k", "192k", "128k")]; muxer = "ipod"
+        case .mp3 where native: codecArgs = audioArgs(.mp3, quality: q)
+        case .m4a where native: codecArgs = audioArgs(.aac, quality: q); muxer = "ipod"
+        case .opus where native: codecArgs = audioArgs(.opus, quality: q)
+        case .flac where native: codecArgs = audioArgs(.flac, quality: q)
+        case .wav where native: codecArgs = audioArgs(.pcm16, quality: q)
         default: return nil
         }
         let output = FileNames.unique(input.deletingPathExtension().appendingPathExtension(format.fileExtension))

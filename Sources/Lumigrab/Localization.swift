@@ -94,6 +94,9 @@ final class Localizer: @unchecked Sendable {
         return table[key] ?? fallback[key] ?? key
     }
 
+    /// Only if the language itself has it, not the English one in its place.
+    func own(_ key: String) -> String? { _ = code; return table[key] }
+
     private func load() {
         code = override ?? Self.systemLanguage()
         table = Self.read(code)

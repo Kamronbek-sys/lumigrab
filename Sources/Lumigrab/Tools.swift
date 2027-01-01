@@ -30,6 +30,8 @@ enum ToolLocator {
     /// The download engine as an unpacked folder: starts in a fraction of a second.
     static var engineDir: URL { binDir.appendingPathComponent("yt-dlp-engine", isDirectory: true) }
     static var engineExe: URL { engineDir.appendingPathComponent("yt-dlp_macos") }
+    /// What the app adds to its own engine: see lumigrab_keep.py.
+    static let plugins: URL? = Bundle.main.resourceURL.map { $0.appendingPathComponent("engine-plugins") }.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
 
 
     static var searchDirs: [String] {
@@ -46,6 +48,7 @@ enum ToolLocator {
         return nil
     }
 
+    private static let systemCertificates = "/etc/ssl/cert.pem"
     static var environment: [String: String] {
         var env = ProcessInfo.processInfo.environment
         let existing = env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
@@ -53,6 +56,12 @@ enum ToolLocator {
         env["PYTHONIOENCODING"] = "utf-8"
         env["PYTHONUNBUFFERED"] = "1"
         env["LANG"] = env["LANG"] ?? "en_US.UTF-8"
+        // What the engine and its helper remember of a site goes when the app quits.
+        env["XDG_CACHE_HOME"] = Traces.file("engine-cache").path
+        env["DENO_DIR"] = Traces.file("Deno").path
+        // ffmpeg brings no list of trusted certificates, so without this it refuses every https link:
+        // parts of videos are read by ffmpeg itself. This is the list that comes with macOS.
+        if env["SSL_CERT_FILE"] == nil, FileManager.default.fileExists(atPath: systemCertificates) { env["SSL_CERT_FILE"] = systemCertificates }
         return env
     }
 
@@ -212,7 +221,7 @@ final class ToolInstaller: NSObject, URLSessionDownloadDelegate, @unchecked Send
         if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
 
         if item.isZip {
-            let unzipDir = fm.temporaryDirectory.appendingPathComponent("lumigrab-unzip-\(UUID().uuidString)")
+            let unzipDir = Traces.file("unzip-\(UUID().uuidString)")
             try fm.createDirectory(at: unzipDir, withIntermediateDirectories: true)
             defer { try? fm.removeItem(at: unzipDir) }
             let r = try await ProcessRunner.run(URL(fileURLWithPath: "/usr/bin/ditto"), ["-x", "-k", file.path, unzipDir.path])
@@ -262,7 +271,7 @@ final class ToolInstaller: NSObject, URLSessionDownloadDelegate, @unchecked Send
             if let http = downloadTask.response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 throw InstallError.http(http.statusCode)
             }
-            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("lumigrab-dl-\(UUID().uuidString)")
+            let tmp = Traces.file("dl-\(UUID().uuidString)")
             try FileManager.default.moveItem(at: location, to: tmp)
             continuation?.resume(returning: tmp)
         } catch {
