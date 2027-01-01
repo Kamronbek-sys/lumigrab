@@ -160,7 +160,7 @@ struct SelfTest {
         check(["ru-UZ", "uz", "zh-Hans-CN", "zh-Hant-TW", "pt-BR", "es-MX", "he-IL", "nb-NO", "sr-Latn-RS", "tt"].map(Titles.code) == ["ru", "uz", "zh-CN", "zh-TW", "pt", "es", "iw", "no", "sr-Latn", nil], "tillar YouTube uçun")
         check(Titles.listID("https://www.youtube.com/watch?v=0e3GPea1Tyg&list=TLGGcjMVnDlCCfczMTEyMjAyNg") == "TLGGcjMVnDlCCfczMTEyMjAyNg" && Titles.listID("https://consent.youtube.com/m?continue=x") == nil && Titles.listID("https://e.x/?list=a%20--exec") == nil, "vaqtinça röyxat manzili")
         check(Titles.read(Data("{\"id\":\"a\",\"title\":\"Видео\"}\nWARNING\n{\"id\":\"b\"}\n".utf8)) == ["a": "Видео"], "sarlavhalar öqiladi")
-        check(!MacLanguages.near.isEmpty, "bu Mac: \(MacLanguages.near)")
+        check({ MacLanguages.told = nil; defer { MacLanguages.told = [] }; return !MacLanguages.near.isEmpty }(), "bu Mac'ning tillari öqiladi")
         check(tube?.captions.map(\.id) == ["en", "auto en"] && tube?.translations.map(\.language) == ["ru"], "subtitrlar, avtomatik va tarjima; çat emas")
         let plain = source(["extractor_key": "Generic", "formats": [["protocol": "https", "ext": "mp4", "vcodec": "avc1.4D401F", "acodec": "mp4a.40.2", "height": 360, "url": "https://e.x/s.mp4"],
                                                                       ["protocol": "https", "ext": "mp4", "vcodec": "avc1.4D401F", "acodec": "mp4a.40.2", "height": 720, "url": "https://e.x/b.mp4", "http_headers": ["Referer": "https://e.x"]]]])
@@ -172,6 +172,9 @@ struct SelfTest {
         check(Repack.args(box, from: "a b.mkv", to: "c.mp4") { _ in true } == ["-v", "error", "-nostdin", "-y", "-i", "a b.mkv", "-map", "0:1", "-map", "0:2", "-map", "0:3", "-map", "0:4", "-c:v", "copy", "-tag:v", "hvc1",
               "-c:a:0", "aac", "-b:a:0", "256k", "-c:a:1", "copy", "-c:s", "mov_text", "-strict", "-2", "c.mp4"], "MKV: tasvir kodlanmaydi, muqova va rasm-subtitr olinmaydi")
         check(Repack.args(box, from: "a", to: "b") { _ in false } == nil && Repack.args([], from: "a", to: "b") == nil && Repack.streams(Data()).isEmpty, "MKV: Mac köra olmasa — yöq")
+        func clock(_ v: String?) -> Bool { var t = Tools(); t.ffmpegVersion = v; return !t.chapterClock.isEmpty }
+        check(clock("9.1") && clock("5.0.1") && clock("N-123456-gabc") && clock(nil) && !clock("4.4.6"), "boblar subtitr yonida yöqolmaydi: ffmpeg 5 dan boşlab aytiladi")
+        check(Repack.args(box, from: "a", to: "c.mp4", clock: ["-movie_timescale", "1000"]) { _ in true }?.suffix(3) == ["-movie_timescale", "1000", "c.mp4"], "MKV: soat birligi fayl nomidan oldin")
         var h = Watch.Habits(); h.volume = 0.4; h.voice = "ru"; h.work.steady = true
         check((try? JSONDecoder().decode(Watch.Habits.self, from: JSONEncoder().encode(h))) == h, "odatlar saqlanib, qaytib öqiladi")
 
@@ -655,6 +658,26 @@ struct SelfTest {
         o.audioLanguage = "ru"; o.mode = .videoOnly
         check(o.wantedLanguage == nil, "ovozsiz videoda til yöq")
 
+        print("== Yuklaşda ham tizim tili, bölmasa asl ovoz")
+        o = DownloadOptions(); o.audioLanguage = ""
+        MacLanguages.told = ["ru-UZ", "fr-FR"]
+        let russian = ["[language=ru-UZ]", "[language~='^ru(-|$)']"]
+        check(o.soundFilters == russian && format() == "bv+ba\(russian[0])/bv+ba\(russian[1])/bv*+ba/b/bv*+ba/b", "tizim tili, keyin asl: \(format())")
+        check(o.variant(manualSpec: nil) == { MacLanguages.told = []; defer { MacLanguages.told = ["ru-UZ", "fr-FR"] }; return o.variant(manualSpec: nil) }(), "eski tarix öz kuçida")
+        o.mode = .audioOnly
+        check(format() == "ba\(russian[0])/ba\(russian[1])/ba/b", "faqat ovoz ham: \(format())")
+        o.audioLanguage = DownloadOptions.original
+        check(o.soundFilters.isEmpty && o.wantedLanguage == nil && format() == "ba/b", "«Asl til» tanlansa, tizim tiliga qaralmaydi")
+        o.audioLanguage = "de"
+        check(o.soundFilters == ["[language=de]"], "qölda tanlangan til ustun")
+        o.audioLanguage = ""; o.mode = .videoOnly
+        check(o.soundFilters.isEmpty, "ovozsiz videoda til qidirilmaydi")
+        for (mac, want) in [("zh-Hans-CN", ["[language=zh-Hans-CN]", "[language=zh-Hans]", "[language=zh-CN]", "[language=zh]"]), ("he", ["[language~='^he(-|$)']", "[language~='^iw(-|$)']"]), ("ru]/x", [])] {
+            MacLanguages.told = [mac]
+            check(MacLanguages.filters == want, "\(mac): \(MacLanguages.filters)")
+        }
+        MacLanguages.told = []
+
         print("== Qism va til: fayl nomi va tarix")
         o = DownloadOptions()
         let whole = o.variant(manualSpec: nil), name = YTDLP.fileLabel(o).template
@@ -681,6 +704,12 @@ struct SelfTest {
                                     "formats": [fmt("v", "avc1", "none", 1080, nil, 1000), fmt("m", "avc1", "mp4a", 2160, "en", 9000), fmt("en", "none", "opus", nil, "en", 100), fmt("ru", "none", "opus", nil, "ru", 100)]])
         o = DownloadOptions()
         check(FormatPredictor.choose(info, o, manual: "").video?.id == "m", "tilsiz: eng yuqorisi")
+        for (mac, video, sound) in [("ru-UZ", "v", "ru"), ("en-GB", "v", "en"), ("uz-UZ", "m", "-")] {
+            MacLanguages.told = [mac]
+            let c = FormatPredictor.choose(info, o, manual: "")
+            check(c.video?.id == video && (c.audio?.id ?? "-") == sound, "Mac \(mac): \(c.video?.id ?? "-") + \(c.audio?.id ?? "-")")
+        }
+        MacLanguages.told = []
         o.audioLanguage = "ru"
         let got = FormatPredictor.choose(info, o, manual: "")
         check(got.video?.id == "v" && got.audio?.id == "ru", "til bilan: \(got.video?.id ?? "-") + \(got.audio?.id ?? "-")")
@@ -717,6 +746,56 @@ struct SelfTest {
         change(""); check(m.links.isEmpty && m.urlText.isEmpty, "tozalandi")
         for ch in "https://a.uz" { change(m.urlText + String(ch)) }
         check(m.urlText == "https://a.uz", "qölda yozganda aralaşmaydi")
+    }
+
+    /// A video in two languages, downloaded for real from this Mac: the two sounds differ in their sample rate, so the file itself tells which one it got.
+    @MainActor
+    static func checkHeard(_ m: AppModel, _ dir: String) async {
+        print("== Yuklangan videoning ovozi: tizim tili, bölmasa asl")
+        guard let ffmpeg = m.tools.ffmpeg, let ffprobe = m.tools.ffprobe else { check(false, "vositalar yöq"); return }
+        let site = URL(fileURLWithPath: dir).appendingPathComponent("site-\(getpid())"), port = 20000 + Int(getpid()) % 20000
+        try? FileManager.default.createDirectory(at: site, withIntermediateDirectories: true)
+        _ = try? await ProcessRunner.run(ffmpeg, ["-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=25:d=4", "-c:v", "libx264", "-pix_fmt", "yuv420p", site.path + "/v.mp4"])
+        for (name, rate) in [("en", "44100"), ("ru", "22050")] {
+            _ = try? await ProcessRunner.run(ffmpeg, ["-v", "error", "-f", "lavfi", "-i", "sine=d=4:r=\(rate)", "-c:a", "aac", "-ar", rate, site.path + "/\(name).m4a"])
+        }
+        let server = Process()
+        server.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        server.arguments = ["-I", "-m", "http.server", "\(port)", "--bind", "127.0.0.1", "--directory", site.path]
+        server.standardOutput = FileHandle.nullDevice; server.standardError = FileHandle.nullDevice
+        try? server.run()
+        defer { server.terminate(); MacLanguages.told = [] }
+        try? await Task.sleep(for: .seconds(1))
+
+        func analysis(_ title: String, _ sounds: [[String: Any]]) -> Data {
+            let page = "http://127.0.0.1:\(port)/\(title)"
+            let picture: [String: Any] = ["format_id": "v", "ext": "mp4", "vcodec": "avc1.64000D", "acodec": "none", "height": 180, "width": 320, "format_note": "180p", "protocol": "http", "url": "http://127.0.0.1:\(port)/v.mp4"]
+            return try! JSONSerialization.data(withJSONObject: ["id": title, "title": title, "extractor": "generic", "extractor_key": "Generic", "webpage_url": page, "original_url": page, "duration": 4, "formats": [picture] + sounds])
+        }
+        func sound(_ file: String, _ language: String?, _ preference: Int, _ note: String) -> [String: Any] {
+            var d: [String: Any] = ["format_id": file, "ext": "m4a", "vcodec": "none", "acodec": "mp4a.40.2", "language_preference": preference, "format_note": note, "protocol": "http", "url": "http://127.0.0.1:\(port)/\(file).m4a"]
+            if let language { d["language"] = language }
+            return d
+        }
+        let dubbed = [sound("en", "en-US", 10, "English (US) original (default), medium"), sound("ru", "ru", -1, "Russian, medium")]
+        let own = DownloadOptions.original
+        for (title, sounds, mac, chosen, mode, rate, mark) in [
+            ("Ruscha", dubbed, "ru-UZ", "", DownloadMode.videoAudio, "22050", " [ru]"), ("Tarjimasiz", dubbed, "uz-UZ", "", .videoAudio, "44100", ""),
+            ("Asli", dubbed, "ru-UZ", own, .videoAudio, "44100", " [en-US]"), ("Qolda", dubbed, "uz-UZ", "ru", .videoAudio, "22050", " [ru]"),
+            ("Musiqa", dubbed, "ru-UZ", "", .audioOnly, "22050", " [ru]"), ("Bittil", [sound("ru", "ru", -1, "medium")], "ru-UZ", "", .videoAudio, "22050", ""),
+            ("Tilsiz", [sound("en", nil, -1, "medium")], "ru-UZ", "", .videoAudio, "44100", "")] {
+            MacLanguages.told = [mac]
+            m.options.mode = mode; m.options.audioLanguage = chosen; m.options.audioFormat = .m4a
+            m.clearInfo()
+            m.urlText = "http://127.0.0.1:\(port)/\(title)"
+            try? m.accept(analysis(title, sounds), for: m.normalizedURL)
+            let guess = m.currentInfo.flatMap { FormatPredictor.choose($0, m.options, manual: "").audio?.id }
+            guard let t = await runDownload(m, label: title), let f = t.outputFiles.first else { check(false, "\(title): yuklanmadi"); continue }
+            let r = try? await ProcessRunner.run(ffprobe, ["-v", "error", "-select_streams", "a", "-show_entries", "stream=sample_rate", "-of", "csv=p=0", f.path])
+            let heard = (r?.stdoutString ?? "").trimmed, name = f.deletingPathExtension().lastPathComponent
+            check(heard == rate && name.hasSuffix(mark) && (!mark.isEmpty || !name.contains("[ru]") && !name.contains("[en")) && guess == (rate == "22050" ? "ru" : "en"),
+                  "Mac \(mac), tanlov «\(chosen.isEmpty ? "avtomatik" : chosen)»: \(f.lastPathComponent), \(heard) Hz, taxmin \(guess ?? "-")")
+        }
     }
 
     /// Saves parts of videos from a server on this Mac: `clip <server> <folder with analyses>`.
@@ -1034,15 +1113,75 @@ struct SelfTest {
         let t = DownloadTask(url: "https://www.youtube.com:9/watch?v=aaaaaaaaaaa", title: "a", thumbnail: nil, summary: "", options: m.options, manualSpec: nil,
                              isPlaylist: false, formatKinds: [:])
         m.downloads.enqueue(t)
-        check(t.log.last { $0.hasPrefix("▶ download") }?.contains("--cookies /") == true && t.usesAccount, "yuklaş akkaunt bilan boşlandi")
+        func begun(_ t: DownloadTask) -> [Bool] { t.log.filter { $0.hasPrefix("▶ download") }.map { $0.contains("--cookies /") } }
+        check(begun(t) == [false] && !t.usesAccount, "video avval akkauntsiz söraladi")
         m.downloads.cancel(t)
         await wait({ t.isFinished && t.runner == nil }, timeout: 20)
         m.downloads.remove(t)
+        await checkAlone(m, a, dir)
         m.downloads.account = own
 
         let bot = "ERROR: [youtube] x: Sign in to confirm you’re not a bot."
         check(YTDLP.friendlyError(bot).hasPrefix(L("yt.bot")) && YTDLP.friendlyError(bot, signedIn: true).hasPrefix(L("acc.again")), "xabar holatga mos")
         check(YTDLP.wantsCookies("could not find chrome cookies database in \"/x\""), "brauzer bazasi yöq bölsa ham kiriş taklif qilinadi")
+    }
+
+    /// With an account YouTube sends the player one small file, 360p in one language: a video is asked for without it, and with it only where
+    /// nothing else helps. In place of the engine stands a script that answers as YouTube does.
+    @MainActor
+    static func checkAlone(_ m: AppModel, _ a: YouTubeAccount, _ dir: URL) async {
+        print("== Video avval akkauntsiz söraladi")
+        guard !DownloadManager.persistenceAvailable else { check(false, "bu sinov haqiqiy kirişga tegmasligi kerak"); return }
+        func link(_ id: String) -> String { "https://www.youtube.com/watch?v=" + id }
+        check(YTDLP.asksAlone(link("plainvideo0"), playlist: true) && YTDLP.asksAlone(link("plainvideo0") + "&list=PL1", playlist: false)
+              && !YTDLP.asksAlone(link("plainvideo0") + "&list=PL1", playlist: true) && !YTDLP.asksAlone("https://www.youtube.com/playlist?list=WL", playlist: true)
+              && !YTDLP.asksAlone("https://vimeo.com/1", playlist: false), "faqat YouTube'dagi bitta video, röyxat emas")
+        check(YTDLP.needsAccount("ERROR: [youtube] x: Private video. Sign in if you've been granted access") && YTDLP.needsAccount("Sign in to confirm your age")
+              && !YTDLP.needsAccount("ERROR: [youtube] x: Video unavailable") && !YTDLP.needsAccount("urlopen error timed out"), "akkaunt qaysi xatoda yordam beradi")
+        let engine = dir.appendingPathComponent("engine.sh"), asked = dir.appendingPathComponent("asked.txt"), real = m.tools, before = m.downloads.tools
+        let small = #"{"format_id":"18","protocol":"https","ext":"mp4","vcodec":"avc1.42001E","acodec":"mp4a.40.2","height":360,"width":640,"url":"https://x/18.mp4"}"#
+        let list = #"{"format_id":"312","protocol":"m3u8_native","ext":"mp4","vcodec":"avc1.64002A","acodec":"none","height":1080,"width":1920,"url":"https://x/v.m3u8","manifest_url":"https://x/all.m3u8"}"#
+        let script = """
+        #!/bin/sh
+        for last; do :; done
+        id=${last##*=}; way=alone
+        case "$*" in *"--cookies "*) way=account;; esac
+        echo "$id $way" >> '\(asked.path)'
+        case "$way $id" in
+          "alone agedvideo00") echo "ERROR: [youtube] $id: Sign in to confirm your age. This video may be inappropriate" >&2; exit 1;;
+          "alone goneavideo0") echo "ERROR: [youtube] $id: Video unavailable" >&2; exit 1;;
+          "alone robotvideo"*) echo "ERROR: [youtube] $id: Sign in to confirm you’re not a bot." >&2; exit 1;;
+        esac
+        more=; [ $way = alone ] && more=',\(list)'
+        echo '{"id":"'$id'","title":"'$id'","extractor_key":"Youtube","webpage_url":"'$last'","duration":60,"formats":[\(small)'$more']}'
+        """
+        try? script.write(to: engine, atomically: true, encoding: .utf8)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: engine.path)
+        func ways(_ id: String) -> [String] { ((try? String(contentsOf: asked, encoding: .utf8)) ?? "").split(separator: "\n").filter { $0.hasPrefix(id) }.map { String($0.split(separator: " ").last!) } }
+        func look(_ id: String) async -> WatchSource? { (try? await m.watch.look(FoundVideo(link: link(id)), false)).flatMap { WatchSource(analysis: $0) } }
+        m.account.signIn([cookie("LOGIN_INFO"), cookie("SAPISID")])
+        m.tools.ytdlp = engine; m.downloads.tools.ytdlp = engine
+        defer { m.tools = real; m.downloads.tools = before; m.account.signOut() }
+
+        let plain = await look("plainvideo0")
+        check(plain?.way == .list(URL(string: "https://x/all.m3u8")!) && ways("plainvideo0") == ["alone"], "pleyer hamma ölçam va tillar bor oqimni oladi: \(ways("plainvideo0"))")
+        _ = await look("agedvideo00")
+        check(ways("agedvideo00") == ["alone", "account"], "yoş çeklovida akkaunt işga tuşadi: \(ways("agedvideo00"))")
+        _ = await look("goneavideo0")
+        check(ways("goneavideo0") == ["alone"], "yöq video uçun akkaunt körsatilmaydi: \(ways("goneavideo0"))")
+        m.urlText = link("sidevideo00"); m.analyze()
+        await wait({ m.info != nil }, timeout: 10)
+        check(m.info?.formats.contains { $0.id == "312" } == true && ways("sidevideo00") == ["alone"], "yon panel ham şunday: \(ways("sidevideo00"))")
+
+        let t = DownloadTask(url: link("agedvideo00"), title: "a", thumbnail: nil, summary: "", options: m.options, manualSpec: nil, isPlaylist: false, formatKinds: [:])
+        m.downloads.enqueue(t)
+        await wait({ t.isFinished && t.runner == nil }, timeout: 20)
+        check(t.log.filter { $0.hasPrefix("▶ download") }.map { $0.contains("--cookies /") } == [false, true], "yuklaş ham özi akkaunt bilan davom etadi")
+        m.downloads.remove(t)
+        _ = await look("robotvideo1"); _ = await look("robotvideo2")
+        check(ways("robotvideo1") == ["alone", "account"] && ways("robotvideo2") == ["account"], "«bot emasligingiz»dan keyin behuda söralmaydi: \(ways("robotvideo"))")
+        check(YTDLP.commonArgs(m.options, tools: real, session: dir).contains("youtube:player_client=default,web_safari")
+              && !YTDLP.commonArgs(m.options, tools: real, session: nil).contains { $0.hasPrefix("youtube:") }, "akkaunt bilan ham oqim söraladi")
     }
 
     /// A failed download has to use the browser chosen in the settings after it failed. Brave isn't needed: only the command is checked.
@@ -1357,7 +1496,7 @@ struct SelfTest {
     @MainActor
     static func checkNames(_ m: AppModel) async {
         MacLanguages.told = ["ru-UZ"]
-        defer { MacLanguages.told = nil }
+        defer { MacLanguages.told = [] }
         let ids = ["0e3GPea1Tyg", "s72dhTVYKtM", "4SNThp0YiU4", "2isYuQZMbdU", "QjvpjXdgugA", "9WEQts7b8Pw", "C9Qfcjf7L-I", "e-P5IFTqB98", "zUyH3XhpLTo", "3pAnRKD4raY",
                    "sgIqRwvaBw4", "kK1QciF-t5k", "KZX_c6zfJ2w", "GQZ3R81iyE0", "88Q8-pOM9Ss", "aqz-KE-bpKQ", "LXb3EKWsInQ", "QqsLTNkzvaY", "ijixQdQ92Qk", "vXVRs_Sar6Y"]
         let videos = ids.map { id in var v = FoundVideo(link: "https://www.youtube.com/watch?v=" + id); v.title = "?"; return v }
@@ -1491,6 +1630,7 @@ struct SelfTest {
         let outDir = args.count > 1 ? args[1] : NSTemporaryDirectory() + "lumigrab-test"
         let step = args.count > 2 ? args[2] : "all"
         try? FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
+        MacLanguages.told = []   // what this Mac speaks must not change the results
         let m = AppModel.shared
         m.options = DownloadOptions()
         m.options.outputPath = outDir
@@ -1570,6 +1710,7 @@ struct SelfTest {
         if step == "notices" { await checkNotices(m, outDir); exit(failures == 0 ? 0 : 1) }
         if step == "offers" { await checkOffers(m); exit(failures == 0 ? 0 : 1) }
         if step == "search" { await checkSearch(m, outDir); exit(failures == 0 ? 0 : 1) }
+        if step == "heard" { await checkHeard(m, outDir); exit(failures == 0 ? 0 : 1) }
         if step == "cookies" { await checkAccount(m); await checkCookies(m); exit(failures == 0 ? 0 : 1) }
         if step == "playlist" { await checkPlaylist(m, outDir); exit(failures == 0 ? 0 : 1) }
         if step == "traces-run" { await leaveTraces(args[3], args[4]) }

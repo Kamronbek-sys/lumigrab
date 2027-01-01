@@ -96,6 +96,10 @@ struct EncodeTest {
                 let playable = (try? await asset.load(.isPlayable)) ?? false
                 avNote = playable ? " AV✓" : " AV✗"
                 if !playable { problems.append("AVFoundation can't play") }
+                if st.container.supportsChapters {
+                    let n = await chapters(asset)
+                    if n != 2 { problems.append("chapters=\(n)") }
+                }
             }
             let size = (try? FileManager.default.attributesOfItem(atPath: plan.output.path)[.size] as? Int) ?? 0
             if problems.isEmpty {
@@ -104,6 +108,20 @@ struct EncodeTest {
                 print("✗ \(name) [\(secs)] " + problems.joined(separator: ", "))
                 failed.append(name)
             }
+        }
+
+        // HDR for Apple's screens and for ordinary ones, as right after a download.
+        for (name, mode) in [("convert-apple-hdr", HDRConversion.appleHDR), ("convert-sdr", .toneMapSDR)] {
+            if let only, !name.contains(only) { continue }
+            let dir = work.appendingPathComponent(name, isDirectory: true), out = dir.appendingPathComponent("out.mp4")
+            try? FileManager.default.removeItem(at: dir)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            guard let probe = await MediaProbe.probe(hdr, ffprobe: ffprobe) else { failed.append("\(name): probe"); continue }
+            let r = try? await ProcessRunner.run(ffmpeg, HDRConverter.arguments(input: hdr, output: out, probe: probe, mode: mode, tools: tools), environment: ToolLocator.environment)
+            let streams = await probeStreams(out, ffprobe: ffprobe), v = streams.first { $0.type == "video" }, n = await chapters(AVURLAsset(url: out))
+            let ok = r?.status == 0 && v?.transfer == (mode == .appleHDR ? "smpte2084" : "bt709") && streams.contains { $0.type == "audio" } && streams.contains { $0.type == "subtitle" } && n == 2
+            print("\(ok ? "✓" : "✗") \(name) (\(v?.codec ?? "none"), \(v?.transfer ?? "-"), chapters \(n))\(r?.status == 0 ? "" : " " + String((r?.stderr ?? "").suffix(300)))")
+            if !ok { failed.append(name) }
         }
 
         // Audio formats produced after download.
@@ -127,6 +145,12 @@ struct EncodeTest {
 
         print("\n\(failed.isEmpty ? "ALL OK" : "FAILED: \(failed.joined(separator: ", "))")")
         exit(failed.isEmpty ? 0 : 1)
+    }
+
+    /// Chapters as the players of the Mac see them; ffprobe finds them in another place as well.
+    static func chapters(_ asset: AVURLAsset) async -> Int {
+        guard let there = try? await asset.load(.availableChapterLocales), let l = there.first else { return 0 }
+        return (try? await asset.loadChapterMetadataGroups(withTitleLocale: l, containingItemsWithCommonKeys: []))?.count ?? 0
     }
 
     static func probeStreams(_ file: URL, ffprobe: URL) async -> [Stream] {
