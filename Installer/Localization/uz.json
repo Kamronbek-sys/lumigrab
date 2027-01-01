@@ -1,0 +1,15 @@
+{
+  "ins.bundleName": "Lumigrabni örnatiş",
+  "ins.chooseLang": "Tilni tanlang",
+  "ins.closingApp": "Lumigrab yopilmoqda…",
+  "ins.done": "Lumigrab örnatildi",
+  "ins.failed": "Lumigrabni örnatib bölmadi: %@",
+  "ins.install": "Örnatiş",
+  "ins.installing": "Örnatilmoqda…",
+  "ins.langNote": "Lumigrab şu tilda oçiladi. Uni keyinroq Sozlamalarda özgartiriş mumkin.",
+  "ins.missing": "ilova örnatgiç içida yöq",
+  "ins.readyText": "Lumigrab Applications papkasiga örnatiladi va darhol işga tuşadi.",
+  "ins.stillRunning": "Lumigrab hali oçiq. Uni yopib, qayta urinib köring.",
+  "ins.tryAgain": "Qayta uriniş",
+  "quit": "Çiqiş"
+}

@@ -1,0 +1,15 @@
+{
+  "ins.bundleName": "Instal·la Lumigrab",
+  "ins.chooseLang": "Tria un idioma",
+  "ins.closingApp": "S’està tancant Lumigrab…",
+  "ins.done": "Lumigrab s’ha instal·lat",
+  "ins.failed": "No s’ha pogut instal·lar Lumigrab: %@",
+  "ins.install": "Instal·la",
+  "ins.installing": "S’està instal·lant…",
+  "ins.langNote": "Lumigrab s’obrirà en aquest idioma. El pots canviar més tard a Ajustos.",
+  "ins.missing": "l’app no és a l’instal·lador",
+  "ins.readyText": "Lumigrab s’instal·larà a la carpeta Aplicacions i s’obrirà de seguida.",
+  "ins.stillRunning": "Lumigrab encara és obert. Tanca’l i torna-ho a provar.",
+  "ins.tryAgain": "Torna-ho a provar",
+  "quit": "Surt"
+}

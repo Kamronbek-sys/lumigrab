@@ -56,9 +56,13 @@ final class Localizer: @unchecked Sendable {
 
     private static let overrideKey = "appLanguage"
 
+    /// The installer switches languages live without saving them (it saves the choice for the app instead).
+    nonisolated(unsafe) static var savesChoice = true
+
     /// nil = follow the Mac's language.
     var override: String? {
         didSet {
+            guard Self.savesChoice else { load(); return }
             let d = UserDefaults.standard
             if let override {
                 d.set(override, forKey: Self.overrideKey)
@@ -89,6 +93,9 @@ final class Localizer: @unchecked Sendable {
         _ = code   // lets SwiftUI views refresh when the language changes
         return table[key] ?? fallback[key] ?? key
     }
+
+    /// Only if the language itself has it, not the English one in its place.
+    func own(_ key: String) -> String? { _ = code; return table[key] }
 
     private func load() {
         code = override ?? Self.systemLanguage()

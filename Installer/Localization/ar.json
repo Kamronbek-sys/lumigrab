@@ -1,0 +1,15 @@
+{
+  "ins.bundleName": "تثبيت Lumigrab",
+  "ins.chooseLang": "اختر لغة",
+  "ins.closingApp": "جارٍ إغلاق Lumigrab…",
+  "ins.done": "تم تثبيت Lumigrab",
+  "ins.failed": "تعذّر تثبيت Lumigrab: %@",
+  "ins.install": "تثبيت",
+  "ins.installing": "جارٍ التثبيت…",
+  "ins.langNote": "سيُفتح Lumigrab بهذه اللغة. يمكنك تغييرها لاحقًا من الإعدادات.",
+  "ins.missing": "التطبيق غير موجود في برنامج التثبيت",
+  "ins.readyText": "سيُثبَّت Lumigrab في مجلد التطبيقات ويُفتح مباشرة.",
+  "ins.stillRunning": "لا يزال Lumigrab مفتوحًا. أغلقه وحاول مرة أخرى.",
+  "ins.tryAgain": "إعادة المحاولة",
+  "quit": "إنهاء"
+}

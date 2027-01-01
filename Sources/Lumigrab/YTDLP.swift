@@ -27,11 +27,44 @@ enum YTDLP {
         return hasList && (yesPlaylist || !hasVideo)
     }
 
+    /// The links in a text, each once: a message with one link in it, or a list of them.
+    static func links(in text: String) -> [String] {
+        var out: [String] = []
+        // Two links that ran into each other; a link inside another one follows a "=" or a "/".
+        let text = text.replacingOccurrences(of: "(?<=[A-Za-z0-9_-])(?=https?://)", with: " ", options: .regularExpression)
+        for word in text.split(whereSeparator: { $0.isWhitespace || "<>\"«»".contains($0) }) {
+            let w = String(word).trimmingCharacters(in: CharacterSet(charactersIn: ",;()[]“”'"))
+            let low = w.lowercased()
+            guard low.hasPrefix("http://") || low.hasPrefix("https://") || low.hasPrefix("www.")
+                    || low.hasPrefix("youtube.com/") || low.hasPrefix("m.youtube.com/") || low.hasPrefix("youtu.be/") else { continue }
+            let link = normalize(w)
+            if URL(string: link)?.host != nil, !out.contains(link) { out.append(link) }
+        }
+        return out
+    }
+
+    /// The id of a YouTube video, from any kind of link to it.
+    static func youtubeID(_ link: String) -> String? {
+        guard let c = URLComponents(string: link), let host = c.host?.lowercased() else { return nil }
+        let parts = c.path.split(separator: "/").map(String.init)
+        var id: String?
+        if host == "youtu.be" { id = parts.first }
+        else if host == "youtube.com" || host.hasSuffix(".youtube.com") {
+            if parts.first == "watch" { id = c.queryItems?.first { $0.name == "v" }?.value }
+            else if parts.count > 1, ["shorts", "live", "embed"].contains(parts[0]) { id = parts[1] }
+        }
+        return id.flatMap { $0.range(of: "^[A-Za-z0-9_-]{11}$", options: .regularExpression) != nil ? $0 : nil }
+    }
+
     // MARK: Common arguments
 
-    static func commonArgs(_ o: DownloadOptions, tools: Tools) -> [String] {
+    /// `session`: cookies of the YouTube account signed in inside the app; they go before a browser's.
+    static func commonArgs(_ o: DownloadOptions, tools: Tools, session: URL?, plugins: URL? = nil) -> [String] {
         var a = ["--color", "never"]
-        if o.cookies != .none { a += ["--cookies-from-browser", o.cookies.rawValue] }
+        // Only for the engine the app has brought itself: another one may be too old to know this.
+        if let more = plugins ?? ToolLocator.plugins, let y = tools.ytdlp, y == ToolLocator.engineExe, (tools.ytdlpVersion ?? "") >= "2025.02" { a += ["--plugin-dirs", "default", "--plugin-dirs", more.path] }
+        if let session { a += ["--cookies", session.path] }
+        else if o.cookies.isUsable { a += ["--cookies-from-browser", o.cookies.rawValue] }
         // Deno is enabled by default in yt-dlp; enable other runtimes when Deno is missing.
         if tools.deno == nil {
             if let node = tools.node { a += ["--js-runtimes", "node:\(node.path)"] }
@@ -40,10 +73,10 @@ enum YTDLP {
         return a
     }
 
-    static func analyzeArgs(url: String, o: DownloadOptions, tools: Tools) -> [String] {
+    static func analyzeArgs(url: String, o: DownloadOptions, tools: Tools, session: URL? = nil) -> [String] {
         var a = ["-J", "--flat-playlist", "--no-warnings"]
         a.append(o.playlist ? "--yes-playlist" : "--no-playlist")
-        a += commonArgs(o, tools: tools)
+        a += commonArgs(o, tools: tools, session: session)
         a += ["--", url]
         return a
     }
@@ -74,7 +107,9 @@ enum YTDLP {
         let container: VideoContainer = o.willReencode ? .mkv : o.container
         switch o.mode {
         case .videoAudio:
-            var spec = "bv*\(f)+ba/b\(f)"
+            // The sound in the wanted language needs a picture without its own; if there is none, the usual choice follows.
+            var spec = o.wantedLanguage.map { "bv\(f)+ba[language=\($0)]/b\(f)[language=\($0)]/" } ?? ""
+            spec += "bv*\(f)+ba/b\(f)"
             if o.hdrMode != .hdrOnly { spec += "/bv*+ba/b" }
             a += ["-f", spec]
             if container == .mp4 { sort.append("acodec:aac") }
@@ -85,14 +120,15 @@ enum YTDLP {
             a += ["-f", spec]
             a += containerArgs(container)
         case .audioOnly:
+            let spec = (o.wantedLanguage.map { "ba[language=\($0)]/" } ?? "") + "ba/b"
             if o.audioFormat.engineNative {
-                a += ["-f", "ba/b", "-x", "--audio-format", o.audioFormat.rawValue]
+                a += ["-f", spec, "-x", "--audio-format", o.audioFormat.rawValue]
                 if !o.audioFormat.isLossless && o.audioFormat != .best {
                     a += ["--audio-quality", o.audioQuality.rawValue]
                 }
             } else {
                 // Keep the original stream; it's converted to the chosen format afterwards.
-                a += ["-f", "ba/b", "-x", "--audio-format", "best"]
+                a += ["-f", spec, "-x", "--audio-format", "best"]
             }
             if o.audioFormat.prefersAAC { sort.append("acodec:aac") }
         case .manual:
@@ -114,7 +150,9 @@ enum YTDLP {
     // MARK: Download command
 
     static func downloadArgs(url: String, o: DownloadOptions, manualSpec: String?, isPlaylist: Bool,
-                             tools: Tools, printFile: URL, freshStart: Bool = false, infoJSON: URL? = nil) -> [String] {
+                             tools: Tools, printFile: URL, freshStart: Bool = false, infoJSON: URL? = nil,
+                             idFile: URL? = nil, archive: URL? = nil, speedLimit: Int = 0, session: URL? = nil,
+                             cutFrom: Double? = nil) -> [String] {
         var a: [String] = ["--newline", "--progress-delta", "0.4", "--no-mtime"]
         a += retryArgs
         // Normally a stopped download continues from its ".part" file (HTTP Range);
@@ -124,7 +162,8 @@ enum YTDLP {
         a += ["--progress-template",
               "download:\(progressPrefix)%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(info.playlist_index)s|%(info.n_entries)s|%(info.title)s"]
         a += ["--print-to-file", "after_move:filepath", printFile.path]
-        a += commonArgs(o, tools: tools)
+        if let idFile { a += ["--print-to-file", "after_move:%(extractor_key)s %(id)s|%(filepath)s", idFile.path] }
+        a += commonArgs(o, tools: tools, session: session)
         a += formatArgs(o, manualSpec: manualSpec)
 
         a += ["-P", o.outputPath]
@@ -133,18 +172,29 @@ enum YTDLP {
         if isPlaylist {
             a += ["-o", "%(playlist_title,playlist_id|Pleylist).120B/%(playlist_index)03d - %(title).150B [%(id)s]\(label.template).%(ext)s"]
             a += ["--yes-playlist", "--ignore-errors"]
+            // Videos listed in this file are left out before the engine even opens their page.
+            if let archive { a += ["--download-archive", archive.path] }
+            // By default the engine drops the video list from a saved playlist.
+            if infoJSON != nil { a.append("--no-clean-info-json") }
         } else {
             a += ["-o", "%(title).170B [%(id)s]\(label.template).%(ext)s", "--no-playlist"]
         }
 
-        if o.fragments > 1 { a += ["-N", "\(o.fragments)"] }
+        let clip = isPlaylist ? nil : o.clip
+        if let clip { a += ["--download-sections", String(format: "*%.3f-%.3f", cutFrom ?? clip.start, clip.end)] }
+
+        // The engine applies the limit to every parallel fragment, so with a limit there is only one.
+        if speedLimit > 0 { a += ["--limit-rate", "\(speedLimit)"] }
+        else if o.fragments > 1 { a += ["-N", "\(o.fragments)"] }
 
         let isAudio = o.mode == .audioOnly
         if o.embedMetadata { a.append("--embed-metadata") }
-        if o.embedChapters && !isAudio { a.append("--embed-chapters") }
+        // Chapters, subtitles and marked advertising keep the times of the whole video: wrong for a part of it.
+        if clip != nil { a.append("--no-embed-chapters") }
+        else if o.embedChapters && !isAudio { a.append("--embed-chapters") }
         let canThumb = isAudio ? o.audioFormat.supportsThumbnail : (o.willReencode || o.container != .webm)
         if o.embedThumbnail && canThumb { a += ["--embed-thumbnail", "--convert-thumbnails", "jpg"] }
-        if o.subtitles && !isAudio {
+        if o.subtitles && !isAudio && clip == nil {
             a.append("--write-subs")
             if o.autoSubtitles { a.append("--write-auto-subs") }
             let langs = o.subtitleLangs.replacingOccurrences(of: " ", with: "")
@@ -156,7 +206,7 @@ enum YTDLP {
             case .file: a += ["--convert-subs", "srt"]
             }
         }
-        if o.sponsorBlock { a += ["--sponsorblock-remove", "sponsor,selfpromo,interaction"] }
+        if o.sponsorBlock && clip == nil { a += ["--sponsorblock-remove", "sponsor,selfpromo,interaction"] }
         // With a saved analysis the engine skips fetching and decoding the video page again.
         if let infoJSON {
             a += ["--load-info-json", infoJSON.path]
@@ -176,6 +226,13 @@ enum YTDLP {
     /// File names carry the quality, so "Video [720p H.264].mp4" and "Video [2160p60 HDR10 VP9].mkv"
     /// live side by side instead of one being taken for the other.
     static func fileLabel(_ o: DownloadOptions) -> (args: [String], template: String) {
+        let quality = qualityLabel(o)
+        // The language the sound really has, and which part it is.
+        return (quality.args, quality.template + (o.wantedLanguage == nil ? "" : "%(language& [{}]|)s")
+                + (o.clip.map { " [\($0.fileLabel)]" } ?? ""))
+    }
+
+    private static func qualityLabel(_ o: DownloadOptions) -> (args: [String], template: String) {
         if o.mode == .audioOnly {
             let lossy = !o.audioFormat.isLossless && o.audioFormat != .best
             guard lossy else { return ([], "") }
@@ -204,7 +261,7 @@ enum YTDLP {
     /// Whether a failed run is worth retrying automatically.
     static func failureKind(_ raw: String) -> FailureKind {
         let l = raw.lowercased()
-        let permanent = ["private video", "video unavailable", "has been removed", "sign in to confirm", "not a bot",
+        let permanent = ["private video", "video unavailable", "video is unavailable", "video is not available", "video is no longer available", "has been removed", "sign in to confirm", "not a bot",
                          "confirm your age", "age-restricted", "members-only", "join this channel", "unsupported url",
                          "is not a valid url", "requested format is not available", "premieres in",
                          "live event will begin", "http error 404", "http error 410", "http error 401",
@@ -251,21 +308,35 @@ enum YTDLP {
         text.split(separator: "\n").map(String.init).last(where: { $0.hasPrefix("ERROR:") })
     }
 
-    static func friendlyError(_ raw: String) -> String {
+    /// The site wants to know who is watching: signing in would help.
+    static func wantsCookies(_ error: String) -> Bool {
+        if [L("acc.again"), L("acc.silent"), L("yt.needs")].contains(where: error.hasPrefix) { return true }
+        let l = error.lowercased()
+        return ["sign in to confirm", "not a bot", "confirm your age", "age-restricted", "members-only", "join this channel",
+                "cookies database", "cookies.binarycookies", "logged in", "login details", "use --cookies"].contains(where: l.contains)
+    }
+
+    /// `signedIn`: the account's cookies were used, so they are what YouTube didn't accept.
+    /// `own`: it was about a list every account has. To somebody it doesn't know, YouTube says that there is no such list.
+    static func friendlyError(_ raw: String, signedIn: Bool = false, own: Bool = false) -> String {
         let line = lastError(in: raw) ?? raw.split(separator: "\n").last.map(String.init) ?? raw
         var msg = line.replacingOccurrences(of: "ERROR: ", with: "").trimmed
         if let r = msg.range(of: "^\\[[^\\]]+\\] [^:]+: ", options: .regularExpression) { msg.removeSubrange(r) }
         let l = msg.lowercased()
         let hint: String?
         if l.contains("sign in to confirm") || l.contains("not a bot") {
-            hint = L("yt.bot")
+            hint = signedIn ? L("acc.again") : L("yt.bot")
+        } else if signedIn, l.contains("logged in") || l.contains("login details") || l.contains("use --cookies") || (own && l.contains("playlist does not exist")) {
+            hint = L("acc.again")
+        } else if l.contains("cookies.binarycookies") || l.contains("safari cookies database") {
+            hint = L("cookies.safari")
         } else if l.contains("confirm your age") || l.contains("age-restricted") || l.contains("inappropriate") {
             hint = L("yt.age")
         } else if l.contains("private video") {
             hint = L("yt.private")
         } else if l.contains("members-only") || l.contains("join this channel") {
             hint = L("yt.members")
-        } else if l.contains("video unavailable") || l.contains("has been removed") {
+        } else if ["video unavailable", "video is unavailable", "video is not available", "video is no longer available", "has been removed"].contains(where: l.contains) {
             hint = L("yt.unavailable")
         } else if l.contains("unsupported url") || l.contains("is not a valid url") {
             hint = L("yt.badLink")
@@ -291,10 +362,6 @@ enum FormatPredictor {
     struct Choice {
         var video: MediaFormat?
         var audio: MediaFormat?
-        var size: Int64? {
-            let s = [video?.size, audio?.size].compactMap { $0 }
-            return s.isEmpty ? nil : s.reduce(0, +)
-        }
     }
 
     static func lexLess(_ a: [Double], _ b: [Double]) -> Bool {
@@ -302,8 +369,10 @@ enum FormatPredictor {
         return false
     }
 
-    static func bestAudio(_ formats: [MediaFormat], preferAAC: Bool) -> MediaFormat? {
-        let cands = formats.filter { $0.hasAudio && !$0.hasVideo }
+    static func bestAudio(_ formats: [MediaFormat], preferAAC: Bool, language: String? = nil) -> MediaFormat? {
+        let all = formats.filter { $0.hasAudio && !$0.hasVideo }
+        let own = language.map { l in all.filter { $0.language == l } } ?? []
+        let cands = own.isEmpty ? all : own
         let noDRC = cands.filter { !$0.id.contains("drc") }
         let pool = noDRC.isEmpty ? cands : noDRC
         // Mirrors yt-dlp's default order: lang, quality, channels, acodec, size/bitrate.
@@ -320,6 +389,7 @@ enum FormatPredictor {
             [preferAAC ? ((f.acodec ?? "").hasPrefix("mp4a") ? 0 : 1) : 0,
              -Double(f.languagePreference ?? -1),
              -(f.quality ?? 0),
+             -Double(f.sourcePreference ?? -1),
              -Double(f.audioChannels ?? 2),
              -acodecRank(f),
              -(f.abr ?? f.tbr ?? 0)]
@@ -327,11 +397,24 @@ enum FormatPredictor {
         return pool.min { lexLess(key($0), key($1)) }
     }
 
+    /// How big the file will be; of a part, its share of the whole.
+    static func size(_ info: VideoInfo, _ o: DownloadOptions, manual: String) -> Int64? {
+        let c = choose(info, o, manual: manual)
+        // Some streams don't tell their size; it follows from the bitrate.
+        let known = [c.video, c.audio].compactMap { $0 }.map { f in
+            f.size ?? f.tbr.flatMap { rate in info.duration.map { Int64(rate * 125 * $0) } }
+        }
+        guard !known.isEmpty, !known.contains(nil) else { return nil }
+        let whole = known.compactMap { $0 }.reduce(0, +)
+        guard let clip = o.clip, let d = info.duration, d > 0 else { return whole }
+        return Int64(Double(whole) * min(clip.length / d, 1))
+    }
+
     static func choose(_ info: VideoInfo, _ o: DownloadOptions, manual: String) -> Choice {
         let fmts = info.formats
         switch o.mode {
         case .audioOnly:
-            return Choice(video: nil, audio: bestAudio(fmts, preferAAC: o.audioFormat.prefersAAC))
+            return Choice(video: nil, audio: bestAudio(fmts, preferAAC: o.audioFormat.prefersAAC, language: o.wantedLanguage))
         case .manual:
             let ids = manual.split(separator: "+").map(String.init)
             let picked = ids.compactMap { id in fmts.first { $0.id == id } }
@@ -349,6 +432,11 @@ enum FormatPredictor {
             if o.mode == .videoOnly {
                 let vo = cands.filter { !$0.hasAudio }
                 if !vo.isEmpty { cands = vo }
+            }
+            if let l = o.wantedLanguage {
+                let silent = cands.filter { !$0.hasAudio }, own = cands.filter { $0.hasAudio && $0.language == l }
+                if !silent.isEmpty, fmts.contains(where: { $0.hasAudio && !$0.hasVideo && $0.language == l }) { cands = silent }
+                else if !own.isEmpty { cands = own }
             }
             let target = o.quality == .best ? Int.max : o.quality.rawValue
             let prefRank: Double? = switch o.codec {
@@ -368,6 +456,7 @@ enum FormatPredictor {
                     o.fps == .max30 ? (fps <= 31 ? 0 : 1) : 0,
                     -fps,
                     o.hdrMode == .sdrOnly ? 0 : (f.isHDR ? 0 : 1),
+                    -Double(f.sourcePreference ?? -1),
                     -(prefRank.map { f.codecRank <= $0 ? f.codecRank : 0 } ?? f.codecRank),
                     -(f.tbr ?? 0),
                 ]
@@ -375,18 +464,21 @@ enum FormatPredictor {
             let v = cands.min { lexLess(key($0), key($1)) }
             var a: MediaFormat?
             if o.mode == .videoAudio, let v, !v.hasAudio {
-                a = bestAudio(fmts, preferAAC: o.container == .mp4)
+                a = bestAudio(fmts, preferAAC: o.container == .mp4, language: o.wantedLanguage)
             }
             return Choice(video: v, audio: a)
         }
     }
 
     /// Two lines describing what will be downloaded.
-    static func summary(info: VideoInfo?, o: DownloadOptions, manual: String, includeFolder: Bool = true) -> (title: String, detail: String) {
+    static func summary(info: VideoInfo?, o: DownloadOptions, manual: String, includeFolder: Bool = true,
+                        chosen: Int? = nil) -> (title: String, detail: String) {
         let folder = includeFolder ? Fmt.abbreviatePath(o.outputPath) : ""
         if let info, info.isPlaylist {
-            let n = info.playlistCount ?? info.entries.count
-            return (L("pill.playlist", "\(n)"), optionsDescription(o) + (folder.isEmpty ? "" : " → \(folder)"))
+            let all = info.playlistCount ?? info.entries.count
+            let title = chosen == 0 ? L("pl.empty")
+                : L("pill.playlist", chosen.map { $0 == info.entries.count ? "\(all)" : "\($0) / \(info.entries.count)" } ?? "\(all)")
+            return (title, optionsDescription(o) + (folder.isEmpty ? "" : " → \(folder)"))
         }
         guard let info, !info.formats.isEmpty else {
             return (optionsTitle(o), optionsDescription(o) + (folder.isEmpty ? "" : " → \(folder)"))
@@ -407,18 +499,20 @@ enum FormatPredictor {
             parts.append(an)
         }
         if title.isEmpty { return (optionsTitle(o), optionsDescription(o) + (folder.isEmpty ? "" : " → \(folder)")) }
+        if let clip = o.clip { title += " · " + clip.title }
+        if let l = o.wantedLanguage, (c.audio ?? c.video)?.language == l { parts.append(MediaNames.language(l) ?? l) }
         var detail = parts.joined(separator: " + ")
         switch o.mode {
         case .audioOnly: detail += " → \(o.audioFormat == .best ? L("sum.orig") : o.audioFormat.rawValue.uppercased())"
         default: detail += " → " + (o.willReencode ? o.encodeSettings.label : o.container.rawValue.uppercased())
         }
-        if o.subtitles, o.mode != .audioOnly, !info.subtitleLanguages.isEmpty || info.autoCaptionLanguage != nil {
+        if o.subtitles, o.clip == nil, o.mode != .audioOnly, !info.subtitleLanguages.isEmpty || info.autoCaptionLanguage != nil {
             detail += " + " + L("sum.subs")
         }
         if o.mode != .audioOnly, !o.willReencode, o.hdrConversion != .none, c.video?.isHDR == true {
             detail += o.hdrConversion == .appleHDR ? " → Apple HDR (HEVC)" : " → SDR"
         }
-        if let s = c.size { detail += " · ≈ \(Fmt.bytes(s))" }
+        if let s = size(info, o, manual: manual) { detail += " · ≈ \(Fmt.bytes(s))" }
         if !folder.isEmpty { detail += " · \(folder)" }
         return (title, detail)
     }
@@ -435,6 +529,10 @@ enum FormatPredictor {
     }
 
     static func optionsDescription(_ o: DownloadOptions) -> String {
+        formatDescription(o) + (o.wantedLanguage.map { " · " + (MediaNames.language($0) ?? $0) } ?? "")
+    }
+
+    private static func formatDescription(_ o: DownloadOptions) -> String {
         switch o.mode {
         case .audioOnly:
             let q = o.audioFormat.isLossless || o.audioFormat == .best ? "" : " · \(o.audioQuality.title)"

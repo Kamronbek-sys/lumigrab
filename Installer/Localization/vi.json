@@ -1,0 +1,15 @@
+{
+  "ins.bundleName": "Cài đặt Lumigrab",
+  "ins.chooseLang": "Chọn ngôn ngữ",
+  "ins.closingApp": "Đang đóng Lumigrab…",
+  "ins.done": "Đã cài đặt Lumigrab",
+  "ins.failed": "Không thể cài đặt Lumigrab: %@",
+  "ins.install": "Cài đặt",
+  "ins.installing": "Đang cài đặt…",
+  "ins.langNote": "Lumigrab sẽ mở bằng ngôn ngữ này. Bạn có thể đổi sau trong Cài đặt.",
+  "ins.missing": "trình cài đặt thiếu ứng dụng",
+  "ins.readyText": "Lumigrab sẽ được cài vào thư mục Ứng dụng và mở ngay.",
+  "ins.stillRunning": "Lumigrab vẫn đang mở. Hãy thoát ứng dụng rồi thử lại.",
+  "ins.tryAgain": "Thử lại",
+  "quit": "Thoát"
+}

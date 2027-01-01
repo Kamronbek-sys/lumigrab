@@ -1,0 +1,15 @@
+{
+  "ins.bundleName": "ติดตั้ง Lumigrab",
+  "ins.chooseLang": "เลือกภาษา",
+  "ins.closingApp": "กำลังปิด Lumigrab…",
+  "ins.done": "ติดตั้ง Lumigrab แล้ว",
+  "ins.failed": "ไม่สามารถติดตั้ง Lumigrab ได้: %@",
+  "ins.install": "ติดตั้ง",
+  "ins.installing": "กำลังติดตั้ง…",
+  "ins.langNote": "Lumigrab จะเปิดในภาษานี้ คุณเปลี่ยนได้ภายหลังในการตั้งค่า",
+  "ins.missing": "ไม่มีแอปอยู่ในตัวติดตั้ง",
+  "ins.readyText": "Lumigrab จะถูกติดตั้งในโฟลเดอร์แอปพลิเคชันและเปิดขึ้นทันที",
+  "ins.stillRunning": "Lumigrab ยังเปิดอยู่ ปิดแอปแล้วลองอีกครั้ง",
+  "ins.tryAgain": "ลองอีกครั้ง",
+  "quit": "ออก"
+}

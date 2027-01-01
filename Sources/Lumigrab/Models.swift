@@ -99,10 +99,10 @@ enum AudioFormat: String, Codable, CaseIterable, Identifiable {
         case .aac: "AAC"
         case .opus: "Opus"
         case .vorbis: "OGG Vorbis"
-        case .flac: "FLAC (lossless)"
-        case .alac: "ALAC (Apple lossless)"
-        case .wav: "WAV (lossless)"
-        case .aiff: "AIFF (lossless)"
+        case .flac: "FLAC (\(L("af.lossless")))"
+        case .alac: "ALAC (Apple, \(L("af.lossless")))"
+        case .wav: "WAV (\(L("af.lossless")))"
+        case .aiff: "AIFF (\(L("af.lossless")))"
         case .ac3: "AC-3 (Dolby Digital)"
         case .eac3: "E-AC-3 (Dolby Digital Plus)"
         case .wma: "WMA (Windows Media)"
@@ -205,9 +205,13 @@ struct DownloadOptions: Codable, Equatable {
     var embedChapters = true
     var sponsorBlock = false
     var playlist = false
+    /// Leave out playlist videos whose file in this quality is already there.
+    var skipDownloaded = true
     var cookies: CookieBrowser = .none
     var fragments = 4
     var maxConcurrent = 2
+    /// Bytes per second for each download; 0 = no limit.
+    var speedLimit = 0
     var outputPath = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first?.path
         ?? (NSHomeDirectory() + "/Downloads")
 
@@ -221,6 +225,11 @@ struct DownloadOptions: Codable, Equatable {
     var hwAccel = true
     var hdrHandling: HDRHandling = .keep
 
+    /// Language of the sound for videos that have several ("ru"); empty = the original one.
+    var audioLanguage = ""
+    /// Only this part of the video. Belongs to the video on the screen, so it isn't remembered.
+    var clip: ClipRange?
+
     var outputURL: URL { URL(fileURLWithPath: outputPath, isDirectory: true) }
 
     var encodeSettings: EncodeSettings {
@@ -230,6 +239,13 @@ struct DownloadOptions: Codable, Equatable {
 
     /// Re-encoding applies to video downloads only.
     var willReencode: Bool { reencode && mode != .audioOnly }
+
+    /// The language to look for, where the choice of the sound is ours.
+    var wantedLanguage: String? {
+        guard mode == .videoAudio || mode == .audioOnly,
+              audioLanguage.range(of: "^[A-Za-z0-9-]+$", options: .regularExpression) != nil else { return nil }
+        return audioLanguage
+    }
 
     /// Keeps codec choices valid for the chosen output container.
     func normalized() -> DownloadOptions {
@@ -280,6 +296,8 @@ struct MediaFormat: Identifiable, Hashable {
     let language: String?
     let languagePreference: Int?
     let quality: Double?
+    /// The site's own mark for a better ("Premium") or worse source of the same size.
+    let sourcePreference: Int?
 
     init?(_ d: [String: Any]) {
         guard let id = d["format_id"] as? String else { return nil }
@@ -304,6 +322,7 @@ struct MediaFormat: Identifiable, Hashable {
         language = d["language"] as? String
         languagePreference = int(d["language_preference"])
         quality = num(d["quality"])
+        sourcePreference = int(d["source_preference"])
     }
 
     var hasVideo: Bool { (vcodec ?? "none") != "none" && ext != "mhtml" }
@@ -410,9 +429,45 @@ struct MediaFormat: Identifiable, Hashable {
 }
 
 struct PlaylistEntry: Identifiable, Hashable {
-    let id: String
+    /// Place among all videos of the link, from 0.
+    let position: Int
+    /// Number inside its own list, from 1 (file names start with it).
+    let number: Int
+    /// The list it belongs to when the link has several, like a channel's "Videos" and "Shorts".
+    let group: String?
     let title: String
     let duration: Double?
+    let thumbnail: URL?
+    /// Finds the video in the download history; nil when the site gives no id in its list.
+    let historyKey: String?
+    var link: String?
+    var channel: String?
+    /// The picture in the size of a card.
+    var cover: URL?
+    var id: Int { position }
+
+    /// All videos of a playlist, also those inside the lists of a channel.
+    static func flatten(_ list: [Any], group: String? = nil, into out: inout [PlaylistEntry]) {
+        for (i, raw) in list.enumerated() {
+            guard let e = raw as? [String: Any] else { continue }
+            if let nested = e["entries"] as? [Any] {
+                flatten(nested, group: (e["title"] as? String) ?? "—", into: &out)
+                continue
+            }
+            let site = (e["extractor_key"] as? String) ?? (e["ie_key"] as? String)
+            let id = e["id"] as? String
+            let covers = (e["thumbnails"] as? [[String: Any]]) ?? []
+            let cover = covers.filter { (num($0["width"]) ?? 0) >= 120 }.min { (num($0["width"]) ?? 0) < (num($1["width"]) ?? 0) }
+            out.append(PlaylistEntry(position: out.count, number: i + 1, group: group,
+                                     title: (e["title"] as? String) ?? (e["url"] as? String) ?? "—",
+                                     duration: num(e["duration"]),
+                                     thumbnail: ((cover ?? covers.last)?["url"] as? String).flatMap(URL.init(string:)),
+                                     historyKey: site.flatMap { s in id.map { DownloadHistory.key(site: s, id: $0) } },
+                                     link: (e["url"] as? String).flatMap { $0.hasPrefix("http") ? $0 : nil } ?? e["webpage_url"] as? String,
+                                     channel: (e["channel"] as? String) ?? (e["uploader"] as? String),
+                                     cover: FoundVideo.cover(e["thumbnails"])))
+        }
+    }
 }
 
 struct VideoInfo {
@@ -431,23 +486,33 @@ struct VideoInfo {
     let subtitleLanguages: [String]
     /// Language of the automatic captions (speech recognition), if any.
     let autoCaptionLanguage: String?
+    let chapters: [Chapter]
+    let channelLink: String?
+    /// Everybody the video is credited to.
+    let creators: [String]
+    /// Finds the video in the download history.
+    let historyKey: String?
 
     init(json d: [String: Any]) {
         id = (d["id"] as? String) ?? ""
+        channelLink = (d["channel_url"] as? String) ?? (d["uploader_url"] as? String)
+        creators = (d["creators"] as? [String]) ?? []
+        historyKey = (d["extractor_key"] as? String).map { [id] in DownloadHistory.key(site: $0, id: id) }
         title = (d["title"] as? String) ?? L("untitled")
         uploader = (d["uploader"] as? String) ?? (d["channel"] as? String)
         duration = num(d["duration"])
+        chapters = Chapter.list(d["chapters"])
         viewCount = int(d["view_count"])
         uploadDate = d["upload_date"] as? String
         isPlaylist = (d["_type"] as? String) == "playlist"
         formats = ((d["formats"] as? [[String: Any]]) ?? []).compactMap(MediaFormat.init).filter { !$0.isStoryboard }
         let rawEntries = (d["entries"] as? [[String: Any]]) ?? []
-        entries = rawEntries.enumerated().map { i, e in
-            PlaylistEntry(id: (e["id"] as? String) ?? "\(i)",
-                          title: (e["title"] as? String) ?? "—",
-                          duration: num(e["duration"]))
-        }
-        playlistCount = int(d["playlist_count"]) ?? (isPlaylist ? rawEntries.count : nil)
+        var videos: [PlaylistEntry] = []
+        PlaylistEntry.flatten((d["entries"] as? [Any]) ?? [], into: &videos)
+        entries = videos
+        // The site's own number counts a channel's lists, not its videos, when there are several.
+        let listCount = videos.contains { $0.group != nil } ? nil : int(d["playlist_count"])
+        playlistCount = listCount ?? (isPlaylist ? videos.count : nil)
         subtitleLanguages = ((d["subtitles"] as? [String: Any]) ?? [:]).keys
             .filter { $0 != "live_chat" && $0 != "rechat" }.sorted()
         let autoKeys = ((d["automatic_captions"] as? [String: Any]) ?? [:]).keys
@@ -562,6 +627,18 @@ enum Fmt {
         return f
     }()
 
+    /// "Today", "2 days ago": as precise as a site's list is.
+    static func ago(_ d: Date) -> String {
+        let calendar = Calendar.current
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: d), to: calendar.startOfDay(for: Date())).day ?? 0
+        let f = RelativeDateTimeFormatter()
+        f.locale = Localizer.shared.locale
+        f.dateTimeStyle = .named
+        if days < 7 { return f.localizedString(from: DateComponents(day: -max(days, 0))) }
+        if days < 31 { return f.localizedString(from: DateComponents(weekOfMonth: -(days / 7))) }
+        return days < 365 ? f.localizedString(from: DateComponents(month: -max(days / 30, 1))) : f.localizedString(from: DateComponents(year: -(days / 365)))
+    }
+
     static func uploadDate(_ s: String?) -> String? {
         guard let s, s.count == 8 else { return nil }
         lock.lock()
@@ -569,6 +646,14 @@ enum Fmt {
         lock.unlock()
         guard let date else { return nil }
         return date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Localizer.shared.locale))
+    }
+
+    /// The address of a page, as short as it can be: "youtu.be/dQw4w9WgXcQ". nil for a file.
+    static func link(_ link: String) -> String? {
+        if let id = YTDLP.youtubeID(link) { return "youtu.be/" + id }
+        guard let c = URLComponents(string: link), let host = c.host, c.scheme?.hasPrefix("http") == true else { return nil }
+        let rest = c.path == "/" ? "" : c.path
+        return (host.hasPrefix("www.") ? String(host.dropFirst(4)) : host) + rest + (c.query.map { "?" + $0 } ?? "")
     }
 
     static func abbreviatePath(_ p: String) -> String {

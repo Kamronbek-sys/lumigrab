@@ -22,80 +22,59 @@ struct Pill: View {
     var systemImage: String? = nil
     var color: Color = .secondary
     var body: some View {
-        HStack(spacing: 4) {
-            if let systemImage { Image(systemName: systemImage).imageScale(.small) }
-            Text(text)
+        HStack(spacing: 5) {
+            if let systemImage { Image(systemName: systemImage).imageScale(.small).foregroundStyle(color) }
+            Text(text).foregroundStyle(color == .secondary ? .primary : color)
         }
-        .font(.caption.weight(.semibold))
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(color.opacity(0.14), in: Capsule())
-        .foregroundStyle(color)
+        .font(.caption.weight(.medium))
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(color == .secondary ? Theme.raised : color.opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         .fixedSize()
     }
 }
 
-/// Video thumbnails decoded at the size they're shown (not 1280×720), kept in a small cache.
-@MainActor
-final class ThumbnailStore {
-    static let shared = ThumbnailStore()
-    private let cache = NSCache<NSString, NSImage>()
+/// Tiles of one size in even rows: seven that don't fit into one line become four and three, not six and one.
+struct EvenGrid: Layout {
+    var minimum: CGFloat = 100
+    var maximum: CGFloat = 240
+    var spacing: CGFloat = 8
 
-    init() {
-        cache.countLimit = 150
-        cache.totalCostLimit = 48 << 20
+    private func grid(_ width: CGFloat, _ subviews: Subviews) -> (columns: Int, tile: CGSize) {
+        guard !subviews.isEmpty else { return (1, .zero) }
+        let fit = max(1, Int((width + spacing) / (minimum + spacing)))
+        let rows = (subviews.count + fit - 1) / fit
+        let columns = (subviews.count + rows - 1) / rows
+        let w = min(maximum, (width - spacing * CGFloat(columns - 1)) / CGFloat(columns))
+        let h = subviews.map { $0.sizeThatFits(ProposedViewSize(width: w, height: nil)).height }.max() ?? 0
+        return (columns, CGSize(width: w, height: h))
     }
 
-    func cached(_ url: URL, maxPixel: Int) -> NSImage? {
-        cache.object(forKey: "\(maxPixel)|\(url.absoluteString)" as NSString)
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 600, height: 0)).width
+        let g = grid(width, subviews)
+        let rows = CGFloat((subviews.count + g.columns - 1) / g.columns)
+        return CGSize(width: width, height: max(0, rows * (g.tile.height + spacing) - spacing))
     }
 
-    func load(_ url: URL, maxPixel: Int) async -> NSImage? {
-        if let hit = cached(url, maxPixel: maxPixel) { return hit }
-        guard let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
-        let cg = await Task.detached(priority: .utility) { Self.downsample(data, maxPixel: maxPixel) }.value
-        guard let cg else { return nil }
-        let image = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
-        cache.setObject(image, forKey: "\(maxPixel)|\(url.absoluteString)" as NSString, cost: cg.width * cg.height * 4)
-        return image
-    }
-
-    nonisolated private static func downsample(_ data: Data, maxPixel: Int) -> CGImage? {
-        guard let src = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
-        let opts: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxPixel,
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary)
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let g = grid(bounds.width, subviews)
+        for (i, v) in subviews.enumerated() {
+            v.place(at: CGPoint(x: bounds.minX + CGFloat(i % g.columns) * (g.tile.width + spacing),
+                                y: bounds.minY + CGFloat(i / g.columns) * (g.tile.height + spacing)),
+                    proposal: ProposedViewSize(g.tile))
+        }
     }
 }
 
-struct Thumbnail: View {
-    let url: URL?
-    var cornerRadius: CGFloat = 8
-    /// Longest side in pixels to decode (about twice the shown size for Retina).
-    var maxPixel = 480
-    @State private var image: NSImage?
-
-    var body: some View {
-        // The rectangle takes the given frame; the picture fills it and is cut to it (4:3 covers stay inside).
-        Rectangle().fill(.quaternary)
-            .overlay {
-                if let image {
-                    Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
-                } else {
-                    Image(systemName: "play.rectangle.fill").font(.title2).foregroundStyle(.tertiary)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .task(id: url) {
-                guard let url else { image = nil; return }
-                image = ThumbnailStore.shared.cached(url, maxPixel: maxPixel)
-                if image == nil { image = await ThumbnailStore.shared.load(url, maxPixel: maxPixel) }
-            }
+extension String {
+    /// The words before a dash or a bracket: "Auto" of "Auto — HDR when available".
+    var brief: String {
+        [" — ", " – ", " (", "（", "("].compactMap { range(of: $0)?.lowerBound }.min().map { String(self[..<$0]) } ?? self
     }
+
+    /// What comes after them: "lossless" of "FLAC (lossless)".
+    var afterBrief: String { dropFirst(brief.count).trimmingCharacters(in: CharacterSet(charactersIn: " ()（）—–")) }
 }
 
 /// Wraps children onto new lines when they don't fit.

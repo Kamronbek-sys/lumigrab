@@ -20,17 +20,16 @@ struct FormatsView: View {
 
     var body: some View {
         if let info = model.currentInfo, !info.formats.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) {
+                    Text(L("tab.formatsN", "\(rows(info).count)")).font(.headline)
+                    Spacer()
                     Picker("", selection: $filter) {
                         ForEach(Filter.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .frame(width: 230)
-                    Spacer()
-                    Text(L("fmt.count", "\(rows(info).count)"))
-                        .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize()
                 }
 
                 if info.audioLanguages.count > 1 {
@@ -41,15 +40,15 @@ struct FormatsView: View {
                     TableColumn("ID", value: \.id) { f in
                         Text(f.id).font(.body.monospaced())
                     }
-                    .width(min: 50, ideal: 64)
+                    .width(min: 44, ideal: 52)
                     TableColumn(L("col.type"), value: \.kindText) { f in
                         Label(f.kindText, systemImage: f.hasVideo ? (f.hasAudio ? "play.rectangle" : "film") : "waveform")
                     }
-                    .width(min: 80, ideal: 110)
+                    .width(min: 76, ideal: 84)
                     TableColumn(L("col.res"), value: \.sortRes) { f in
                         Text(f.resolutionText).monospacedDigit()
                     }
-                    .width(min: 70, ideal: 90)
+                    .width(min: 70, ideal: 84)
                     TableColumn("FPS", value: \.sortFPS) { f in
                         Text(f.fpsText).monospacedDigit()
                     }
@@ -61,17 +60,17 @@ struct FormatsView: View {
                             Text(f.hdrText).foregroundStyle(.secondary)
                         }
                     }
-                    .width(min: 56, ideal: 70)
+                    .width(min: 48, ideal: 56)
                     TableColumn(L("codec"), value: \.codecText)
-                        .width(min: 80, ideal: 120)
+                        .width(min: 76, ideal: 90)
                     TableColumn(L("col.bitrate"), value: \.sortBitrate) { f in
                         Text(f.bitrateText).monospacedDigit()
                     }
-                    .width(min: 70, ideal: 86)
+                    .width(min: 66, ideal: 80)
                     TableColumn(L("col.size"), value: \.sortSize) { f in
                         Text(f.sizeText).monospacedDigit()
                     }
-                    .width(min: 60, ideal: 80)
+                    .width(min: 56, ideal: 66)
                     TableColumn(L("col.lang"), value: \.langText) { f in
                         Text(f.langText)
                             .fontWeight(f.isOriginalAudio ? .semibold : .regular)
@@ -103,11 +102,19 @@ struct FormatsView: View {
                     if model.options.mode != .manual { model.options.mode = .manual }
                 }
 
-                HowToPick()
+                .scrollContentBackground(.hidden)
+                .background(Theme.card)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line, lineWidth: 0.5))
+                .frame(minHeight: 190, maxHeight: .infinity)
+
+                // How to pick, until something is picked; then what it is.
                 HStack(spacing: 10) {
-                    if model.options.mode == .manual, !model.manualSpec.isEmpty {
+                    if model.options.mode != .manual || model.manualSpec.isEmpty {
+                        HowToPick()
+                    } else {
                         Label(L("selected", Self.describe(model.manualSpec, in: info.formats)), systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                            .foregroundStyle(Theme.good)
                             .font(.callout.weight(.medium))
                             .help(model.manualSpec)
                     }
@@ -116,13 +123,17 @@ struct FormatsView: View {
                         Button(L("clearSel")) {
                             selection.removeAll()
                             model.manualSpec = ""
-                            model.options.mode = .videoAudio
                         }
+                        .buttonStyle(SoftButtonStyle())
                     }
                 }
+                .frame(minHeight: 28)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
+            .onAppear {
+                // Coming back to the table: what was picked is still picked.
+                let picked = Set(model.manualSpec.split(separator: "+").map(String.init))
+                selection = Set(info.formats.map(\.id)).intersection(picked)
+            }
             .onChange(of: model.analyzedURL) { _, _ in selection.removeAll() }
         } else {
             ContentUnavailableView {
@@ -152,7 +163,7 @@ struct FormatsView: View {
                 return [f.resLabel, f.videoCodecName].compactMap { $0 }.joined(separator: " ")
             }
             let lang = f.language.flatMap { MediaNames.language($0) }
-            return [f.audioCodecName ?? "Audio", lang].compactMap { $0 }.joined(separator: " · ")
+            return [f.audioCodecName ?? L("audio"), lang].compactMap { $0 }.joined(separator: " · ")
         }
         return parts.joined(separator: " + ")
     }
@@ -174,22 +185,14 @@ struct FormatsView: View {
 /// Step-by-step: how to pick a video and an audio row.
 struct HowToPick: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            FlowLayout(spacing: 6) {
-                step("1", L("how.1"), "film")
-                Image(systemName: "chevron.right").foregroundStyle(.tertiary).font(.caption)
-                step("2", L("how.2"), "command")
-                Image(systemName: "chevron.right").foregroundStyle(.tertiary).font(.caption)
-                step("3", L("how.3"), "arrow.down.circle")
-            }
-            Text(L("how.note"))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        FlowLayout(spacing: 6) {
+            step("1", L("how.1"), "film")
+            Image(systemName: "chevron.right").foregroundStyle(.tertiary).font(.caption).frame(height: 18)
+            step("2", L("how.2"), "command")
+            Image(systemName: "chevron.right").foregroundStyle(.tertiary).font(.caption).frame(height: 18)
+            step("3", L("how.3"), "arrow.down.circle")
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
+        .help(L("how.note"))
     }
 
     private func step(_ n: String, _ text: String, _ icon: String) -> some View {
@@ -198,7 +201,7 @@ struct HowToPick: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.white)
                 .frame(width: 18, height: 18)
-                .background(Color.accentColor, in: Circle())
+                .background(Color(hex: 0x7434E0), in: Circle())
             Image(systemName: icon).foregroundStyle(.secondary)
             Text(text)
         }
@@ -218,25 +221,18 @@ struct MultiLanguageBanner: View {
             let n = MediaNames.language(code) ?? code
             return code == original ? "\(n) (\(L("aud.original")))" : n
         }
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "globe").font(.title2).foregroundStyle(.teal)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(L("ml.title", "\(info.audioLanguages.count)")).font(.callout.weight(.semibold))
-                Text(names.prefix(8).joined(separator: ", ")
-                     + (names.count > 8 ? " " + L("ml.more", "\(names.count - 8)") : ""))
-                    .font(.callout)
-                    .help(names.joined(separator: ", "))
-                Text(L("ml.how"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            Button(L("ml.showAudio"), action: showAudio).controlSize(.small)
+        HStack(spacing: 10) {
+            Image(systemName: "globe").foregroundStyle(Theme.accent)
+            Text(L("ml.title", "\(info.audioLanguages.count)")).fontWeight(.semibold).lineLimit(1).layoutPriority(1)
+            Text(names.joined(separator: ", ")).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+            Spacer(minLength: 4)
+            Button(L("ml.showAudio"), action: showAudio).buttonStyle(SoftButtonStyle()).fixedSize()
         }
-        .padding(12)
-        .background(Color.teal.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.teal.opacity(0.35)))
+        .font(.callout)
+        .padding(.leading, 12)
+        .padding([.trailing, .vertical], 6)
+        .background(Theme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .help(names.joined(separator: ", ") + "\n\n" + L("ml.how"))
     }
 }
 

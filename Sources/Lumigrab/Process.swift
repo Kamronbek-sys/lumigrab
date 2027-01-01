@@ -16,10 +16,16 @@ struct ProcessResult {
 }
 
 enum ProcessRunner {
-    /// Runs a process to completion and captures its output.
+    /// Runs a process to completion and captures its output. When the task is cancelled, the process ends too.
     static func run(_ exe: URL, _ args: [String], environment: [String: String]? = nil) async throws -> ProcessResult {
+        let p = Process()
+        return try await withTaskCancellationHandler { try await run(p, exe, args, environment) } onCancel: {
+            if p.isRunning { p.terminate() }
+        }
+    }
+
+    private static func run(_ p: Process, _ exe: URL, _ args: [String], _ environment: [String: String]?) async throws -> ProcessResult {
         try await withCheckedThrowingContinuation { cont in
-            let p = Process()
             p.executableURL = exe
             p.arguments = args
             if let environment { p.environment = environment }

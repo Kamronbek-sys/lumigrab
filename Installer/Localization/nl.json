@@ -1,0 +1,15 @@
+{
+  "ins.bundleName": "Installeer Lumigrab",
+  "ins.chooseLang": "Kies een taal",
+  "ins.closingApp": "Lumigrab wordt gesloten…",
+  "ins.done": "Lumigrab is geïnstalleerd",
+  "ins.failed": "Lumigrab kan niet worden geïnstalleerd: %@",
+  "ins.install": "Installeer",
+  "ins.installing": "Bezig met installeren…",
+  "ins.langNote": "Lumigrab wordt in deze taal geopend. Je kunt dit later wijzigen in Instellingen.",
+  "ins.missing": "de app ontbreekt in het installatieprogramma",
+  "ins.readyText": "Lumigrab wordt in de map Apps geïnstalleerd en meteen geopend.",
+  "ins.stillRunning": "Lumigrab is nog geopend. Sluit de app af en probeer het opnieuw.",
+  "ins.tryAgain": "Probeer opnieuw",
+  "quit": "Stop"
+}

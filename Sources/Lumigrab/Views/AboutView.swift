@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 
+/// The app's card: its icon on the hem of the needlework, the name, the version, and whose work is in it.
 struct AboutView: View {
     @State private var showCredits: Bool
 
@@ -8,74 +9,61 @@ struct AboutView: View {
         _showCredits = State(initialValue: showCredits)
     }
 
-    private var version: String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0"
-    }
-    private var copyright: String {
-        (Bundle.main.infoDictionary?["NSHumanReadableCopyright"] as? String) ?? "© 2026 Lumigrab"
-    }
+    private static let parts = [("yt-dlp", "The Unlicense"), ("FFmpeg", "GNU GPL v3 / LGPL"), ("Deno", "MIT License")]
 
     var body: some View {
         VStack(spacing: 0) {
             BouncingIcon()
-
-            Text("Lumigrab")
-                .font(.system(size: 30, weight: .bold, design: .rounded))
-                .padding(.top, 6)
-
-            HStack(spacing: 5) {
-                Text(L("about.author")).foregroundStyle(.secondary)
-                Button {
-                    Author.openTelegram()
-                } label: {
-                    Label("kdsaidov", systemImage: "paperplane.fill")
-                        .labelStyle(.titleAndIcon)
+            VStack(spacing: 0) {
+                Text("Lumigrab").font(.system(size: 28, weight: .bold)).foregroundStyle(Theme.ink)
+                Text(L("about.version", AboutApp.version)).font(.title3).foregroundStyle(Theme.dim).textSelection(.enabled).padding(.top, 3)
+                HStack(spacing: 6) {
+                    Text(L("about.author")).foregroundStyle(Theme.dim)
+                    Button { Author.openTelegram() } label: { Label(Author.username, systemImage: "paperplane.fill").labelStyle(.titleAndIcon) }
+                        .buttonStyle(LinkButtonStyle())
+                        .help("t.me/" + Author.username)
                 }
-                .buttonStyle(.link)
-                .help("t.me/kdsaidov")
+                .padding(.top, 12)
+                credits.padding(.top, 20)
+                Text(AboutApp.copyright).font(.caption).foregroundStyle(Theme.dim).padding(.top, 16)
             }
-            .font(.title3)
-            .padding(.top, 6)
-
-            Text(L("about.version", version))
-                .foregroundStyle(.secondary)
-                .padding(.top, 14)
-            Text(copyright)
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-                .padding(.top, 3)
-
-            Divider().padding(.vertical, 18)
-
-            DisclosureGroup(isExpanded: $showCredits) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L("about.ackText"))
-                        .fixedSize(horizontal: false, vertical: true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("• yt-dlp — The Unlicense")
-                        Text("• FFmpeg — GNU GPL v3 / LGPL (ffmpeg.org)")
-                        Text("• Deno — MIT License")
-                    }
-                    .font(.callout.monospaced())
-                }
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
-                .padding(.top, 8)
-            } label: {
-                Text(L("about.ack")).font(.callout.weight(.medium))
-            }
+            .padding(EdgeInsets(top: 12, leading: 32, bottom: 22, trailing: 32))
         }
-        .padding(.horizontal, 36)
-        .padding(.top, 20)
-        .padding(.bottom, 28)
-        .frame(width: 500)
+        .frame(width: 440)
         // The window always takes exactly the height the content needs, so it grows when the licences open.
         .fixedSize(horizontal: false, vertical: true)
+        .background { Theme.background.ignoresSafeArea() }
         .environment(\.layoutDirection, Localizer.shared.isRTL ? .rightToLeft : .leftToRight)
+    }
+
+    private var credits: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { showCredits.toggle() } label: {
+                HStack {
+                    Text(L("about.ack")).fontWeight(.medium).foregroundStyle(Theme.ink)
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Theme.dim).rotationEffect(.degrees(showCredits ? 180 : 0))
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 40)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if showCredits {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(L("about.ackText")).foregroundStyle(Theme.dim).fixedSize(horizontal: false, vertical: true)
+                    ForEach(Self.parts, id: \.0) { part in
+                        HStack { Text(part.0).fontWeight(.medium).foregroundStyle(Theme.ink); Spacer(); Text(part.1).foregroundStyle(Theme.dim) }
+                    }
+                }
+                .font(.callout)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(EdgeInsets(top: 2, leading: 14, bottom: 14, trailing: 14))
+            }
+        }
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Theme.line, lineWidth: 0.5))
     }
 }
 
@@ -112,7 +100,7 @@ final class BounceModel {
 
     private let gravity = 2600.0      // pt/s²
     private let bounce = 0.62         // share of speed kept after hitting the floor
-    private let maxRise = 760.0       // pt/s → about 110 pt high
+    private let top = 88.0            // pt: no higher, or it would leave the window
     private let wall = 150.0          // how far it may roll sideways
 
     var scaleX: Double { (1 + squash * 0.7) * (1 - stretch / 2) }
@@ -121,8 +109,8 @@ final class BounceModel {
 
     /// `dx`: where the click landed, -1 (left edge) … 1 (right edge).
     func kick(dx: Double) {
-        // Each extra click while in the air throws it higher, up to a limit.
-        vy = y > 0.5 || vy > 0 ? min(max(vy, 0) + 380, maxRise) : 600
+        // Each extra click while in the air throws it higher, but never past the top.
+        vy = min(y > 0.5 || vy > 0 ? max(vy, 0) + 380 : 600, (2 * gravity * max(top - y, 0)).squareRoot())
         vx += -dx * 260
         spin += -dx * 520
         squash = -0.12
@@ -183,37 +171,43 @@ final class BounceModel {
     }
 }
 
+/// The icon stands on the hem of the needlework; a click throws it up in front of the flowers.
 struct BouncingIcon: View {
     @State private var ball = BounceModel()
-    private let size = 128.0
-    private let room = 112.0
+    private let size = 112.0
+    private let cloth = 142.0, below = 34.0
+
+    /// Where on the icon the mouse is: -1 (left edge) … 1 (right edge). The keyboard and VoiceOver press the middle.
+    private var side: Double {
+        guard let e = NSApp.currentEvent, [.leftMouseDown, .leftMouseUp].contains(e.type), let window = e.window else { return 0 }
+        return max(-1, min(1, (e.locationInWindow.x - window.frame.width / 2 - ball.x) / (size / 2)))
+    }
 
     var body: some View {
-        let lift = min(ball.y / room, 1)
+        let lift = min(ball.y / 88, 1)
         ZStack(alignment: .bottom) {
-            // Soft spotlight behind, so the empty space above reads as a stage.
-            RadialGradient(colors: [Color.accentColor.opacity(0.16), .clear], center: .bottom,
-                           startRadius: 10, endRadius: 210)
-                .frame(height: size + room)
             Ellipse()
                 .fill(.black.opacity(0.28 * (1 - lift * 0.7)))
-                .frame(width: size * (0.72 - lift * 0.3), height: 14)
+                .frame(width: size * (0.72 - lift * 0.3), height: 12)
                 .blur(radius: 5)
-                .offset(x: ball.x, y: 6)
-            Image(nsImage: AppIcon.shared.image)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: size, height: size)
-                .contentShape(Rectangle())
-                .onTapGesture(coordinateSpace: .local) { p in
-                    ball.kick(dx: (p.x - size / 2) / (size / 2))
-                }
+                .offset(x: ball.x, y: 2)
+            Button { ball.kick(dx: side) } label: {
+                Image(nsImage: AppIcon.shared.image)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: size, height: size)
+                    .contentShape(Rectangle())
+            }
+                .buttonStyle(.plain)
                 .rotationEffect(.degrees(ball.angle))
                 .scaleEffect(x: ball.scaleX, y: ball.scaleY, anchor: .bottom)
                 .offset(x: ball.x, y: -ball.y)
                 .help(L("about.tap"))
+                .accessibilityLabel(L("about.tap"))
         }
         .frame(maxWidth: .infinity)
-        .frame(height: size + room, alignment: .bottom)
+        .frame(height: cloth + below, alignment: .bottom)
+        // Up to the top of the window, behind its three buttons.
+        .background(alignment: .top) { SuzaniFill(underButtons: true).padding(.bottom, below).ignoresSafeArea(edges: .top) }
     }
 }

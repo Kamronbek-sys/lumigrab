@@ -30,12 +30,22 @@ cp "$BIN" "$APP/Contents/MacOS/$APP_NAME"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp "$ICON_OUT/AppIcon.icns" "$ICON_OUT/Assets.car" "$APP/Contents/Resources/"
 cp Resources/Localization/*.json "$APP/Contents/Resources/Localization/"
+# What the app adds to its engine; without anything Python has left beside it.
+rsync -a --exclude __pycache__ --exclude .DS_Store Resources/engine-plugins "$APP/Contents/Resources/"
 
 # One .lproj per supported language so macOS localizes its own menus (Hide, Quit, Window…).
-for lang in $(/usr/libexec/PlistBuddy -c "Print :CFBundleLocalizations" Resources/Info.plist | sed '1d;$d'); do
-  mkdir -p "$APP/Contents/Resources/$lang.lproj"
-  printf '"CFBundleDisplayName" = "Lumigrab";\n' > "$APP/Contents/Resources/$lang.lproj/InfoPlist.strings"
-done
+# The same files hold the sentence the Mac shows when it asks about the Downloads folder.
+python3 - "$APP/Contents/Resources" <<'PY'
+import json, os, plistlib, sys
+out = sys.argv[1]
+text = lambda code: json.load(open(f"Resources/Localization/{code}.json"))["perm.downloads"]
+same = {"fr-CA": "fr", "zh-HK": "zh-Hant"}
+for lang in plistlib.load(open("Resources/Info.plist", "rb"))["CFBundleLocalizations"]:
+    os.makedirs(f"{out}/{lang}.lproj", exist_ok=True)
+    with open(f"{out}/{lang}.lproj/InfoPlist.strings", "w", encoding="utf-8") as f:
+        for key, value in {"CFBundleDisplayName": "Lumigrab", "NSDownloadsFolderUsageDescription": text(same.get(lang, lang))}.items():
+            f.write('"%s" = "%s";\n' % (key, value.replace("\\", "\\\\").replace('"', '\\"')))
+PY
 
 codesign --force --deep --sign - "$APP" >/dev/null
 echo "==> Done: $APP"
