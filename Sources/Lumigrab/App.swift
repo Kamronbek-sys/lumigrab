@@ -79,6 +79,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             Traces.begin()
+            #if FIRST_LAUNCH_EVERY_TIME
+            ToolLocator.forget()   // after a crash something may be left
+            #endif
             MenuCleaner.registerDefaults()
             Notices.shared.onAnswer = { button, info in
                 // The Mac brings the app to the front, but leaves a window in the Dock where it is.
@@ -124,5 +127,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated { AppModel.shared.downloads.save(); AppModel.shared.account.takeBackAll() }
         // All that was fetched, and nothing that was downloaded.
         Traces.end()
+        #if FIRST_LAUNCH_EVERY_TIME
+        ToolLocator.forget()
+        #endif
     }
 }

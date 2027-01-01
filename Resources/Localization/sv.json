@@ -288,7 +288,7 @@
   "how.3": "Klicka på ”Hämta”",
   "how.note": "Väljer du bara en video läggs det bästa ljudet till automatiskt. Dubbelklicka på en rad för att hämta den direkt.",
   "ml.title": "Den här videon har %@ ljudspråk",
-  "ml.how": "Som standard hämtas originalspråket. För ett annat språk: klicka på en videorad, håll ned Kommando och klicka på ljudraden på det språket (se kolumnen ”Språk”), klicka sedan på ”Hämta”.",
+  "ml.how": "För ett annat språk: klicka på en videorad, håll ned Kommando och klicka på ljudraden på det språket (se kolumnen ”Språk”), klicka sedan på ”Hämta”.",
   "ml.showAudio": "Visa ljudrader",
   "pl.selected": "Valda: %@",
   "pl.downloaded": "Redan hämtade: %@",

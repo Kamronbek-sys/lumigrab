@@ -288,7 +288,7 @@
   "how.3": "Klikkaa ”Lataa”",
   "how.note": "Jos valitset vain videon, paras ääni lisätään automaattisesti. Lataa rivi heti kaksoisklikkaamalla.",
   "ml.title": "Tässä videossa on %@ äänikieltä",
-  "ml.how": "Oletuksena ladataan alkuperäinen kieli. Toista kieltä varten: klikkaa videoriviä, pidä Komento-näppäintä painettuna ja klikkaa haluamasi kielen ääniriviä (katso ”Kieli”-sarake), ja klikkaa sitten ”Lataa”.",
+  "ml.how": "Toista kieltä varten: klikkaa videoriviä, pidä Komento-näppäintä painettuna ja klikkaa haluamasi kielen ääniriviä (katso ”Kieli”-sarake), ja klikkaa sitten ”Lataa”.",
   "ml.showAudio": "Näytä äänirivit",
   "pl.selected": "Valittu: %@",
   "pl.downloaded": "Jo ladattu: %@",

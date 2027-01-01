@@ -9,8 +9,8 @@ struct SetupView: View {
         let t = model.tools
         ZStack {
             SuzaniFill(underButtons: true)
-            VStack(spacing: 18) {
-                Image(nsImage: AppIcon.shared.image).resizable().interpolation(.high).frame(width: 84, height: 84).accessibilityHidden(true)
+            VStack(spacing: 14) {
+                Image(nsImage: AppIcon.shared.image).resizable().interpolation(.high).frame(width: 64, height: 64).accessibilityHidden(true)
                 VStack(spacing: 6) {
                     Text(L("setup.welcome")).font(.title.weight(.bold))
                     Text(L("setup.sub")).foregroundStyle(Theme.dim)
@@ -18,10 +18,10 @@ struct SetupView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: 0) {
-                    part(L("c.engine"), L("c.engine.d"), t.ytdlp != nil)
-                    part(L("c.video"), L("c.video.d"), t.ffmpeg != nil)
-                    part(L("c.probe"), L("c.probe.d"), t.ffprobe != nil)
-                    part(L("c.js"), L("c.js.d"), t.hasJSRuntime)
+                    part(L("c.engine"), L("c.engine.d"), t.ytdlp != nil, "yt-dlp_macos")
+                    part(L("c.video"), L("c.video.d"), t.ffmpeg != nil, "ffmpeg")
+                    part(L("c.probe"), L("c.probe.d"), t.ffprobe != nil, "ffprobe")
+                    part(L("c.js"), L("c.js.d"), t.hasJSRuntime, "deno")
                 }
                 if model.installing {
                     VStack(spacing: 9) {
@@ -29,7 +29,9 @@ struct SetupView: View {
                         Text(model.installStatus).font(.callout).monospacedDigit().foregroundStyle(Theme.dim)
                     }
                 } else {
-                    Button { Task { await model.installTools() } } label: { Label(L("setup.install"), systemImage: "arrow.down.to.line") }
+                    Button { Task { await model.installTools() } } label: {
+                        model.installError == nil ? Label(L("setup.install"), systemImage: "arrow.down.to.line") : Label(L("retry"), systemImage: "arrow.clockwise")
+                    }
                         .buttonStyle(PrimaryButtonStyle(wide: true, height: 44))
                         .keyboardShortcut(.defaultAction)
                 }
@@ -53,16 +55,30 @@ struct SetupView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func part(_ name: String, _ about: String, _ ok: Bool) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: ok ? "checkmark.circle.fill" : "circle.dashed").foregroundStyle(ok ? Theme.good : Theme.dim)
-            Text(name).fontWeight(.medium)
+    /// A line of the list tells how things stand, in words. Round marks looked like boxes to tick:
+    /// people clicked them, nothing happened, and the button below was left alone.
+    private func part(_ name: String, _ about: String, _ there: Bool, _ program: String) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name).fontWeight(.medium)
+                Text(about).font(.caption).foregroundStyle(Theme.dim)
+            }
+            .lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 8)
-            Text(about).font(.callout).foregroundStyle(Theme.dim).lineLimit(1).minimumScaleFactor(0.8)
+            state(there ? .done : model.parts[program]).font(.callout).monospacedDigit().lineLimit(1).fixedSize()
         }
-        .frame(minHeight: 32)
+        .frame(minHeight: 40)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(ok ? L("installed") : L("notInstalled"))
+    }
+
+    private func state(_ s: AppModel.PartState?) -> Text {
+        switch s {
+        case .done: Text(L("installed")).foregroundStyle(Theme.good)
+        case .loads(let percent): Text("\(percent)%").foregroundStyle(Theme.ink)
+        case .waits: Text(L("dl.waits")).foregroundStyle(Theme.dim)
+        case .failed: Text(L("notif.failed")).foregroundStyle(Theme.warn)
+        case nil: Text(L("notInstalled")).foregroundStyle(Theme.dim)
+        }
     }
 }

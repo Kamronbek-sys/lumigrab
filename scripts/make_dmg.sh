@@ -27,6 +27,9 @@ MNT="/Volumes/$VOL"
 python3 scripts/check_l10n.py --release
 [[ "${1:-}" == "--skip-app" ]] || ./scripts/build.sh
 [[ -d "$BUILD/Lumigrab.app" && -f "$BUILD/icon/Assets.car" ]] || { echo "Run scripts/build.sh first"; exit 1; }
+if grep -qa "bin-first-launch" "$BUILD/Lumigrab.app/Contents/MacOS/Lumigrab"; then
+  echo "build/Lumigrab.app is the copy for trying out the first launch. Run scripts/build.sh without --first-launch."; exit 1
+fi
 
 echo "==> Background…"
 BG="$BUILD/background"

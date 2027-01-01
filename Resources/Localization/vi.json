@@ -288,7 +288,7 @@
   "how.3": "Bấm “Tải về”",
   "how.note": "Nếu chỉ chọn video, âm thanh tốt nhất sẽ tự được thêm vào. Bấm đúp vào một dòng để tải ngay.",
   "ml.title": "Video này có %@ ngôn ngữ âm thanh",
-  "ml.how": "Mặc định sẽ tải ngôn ngữ gốc. Với ngôn ngữ khác: bấm vào một dòng video, giữ Command và bấm vào dòng âm thanh của ngôn ngữ đó (xem cột “Ngôn ngữ”), rồi bấm “Tải về”.",
+  "ml.how": "Với ngôn ngữ khác: bấm vào một dòng video, giữ Command và bấm vào dòng âm thanh của ngôn ngữ đó (xem cột “Ngôn ngữ”), rồi bấm “Tải về”.",
   "ml.showAudio": "Hiện các dòng âm thanh",
   "pl.selected": "Đã chọn: %@",
   "pl.downloaded": "Đã tải về trước đó: %@",

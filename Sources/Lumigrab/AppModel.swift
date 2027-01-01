@@ -19,6 +19,10 @@ final class AppModel {
     var installProgress = 0.0
     var installStatus = ""
     var installError: String?
+    /// How far each missing component is, by the name of its program.
+    enum PartState: Equatable { case waits, loads(Int), done, failed }
+    var parts: [String: PartState] = [:]
+    @ObservationIgnored private let installer = ToolInstaller()
 
     // Input & analysis
     var urlText = ""
@@ -371,24 +375,37 @@ final class AppModel {
         }
     }
 
-    func installTools() async {
+    /// Brings what is missing, or the given parts (the tests have theirs on this Mac).
+    func installTools(_ given: [ToolInstaller.Item]? = nil) async {
         guard !installing else { return }
         installing = true
         installError = nil
         installProgress = 0
-        let items = ToolInstaller.items(for: tools)
-        let installer = ToolInstaller()
+        let items = given ?? ToolInstaller.items(for: tools)
+        parts = Dictionary(items.map { ($0.binaryName, .waits) }) { a, _ in a }
         for (i, item) in items.enumerated() {
+            parts[item.binaryName] = .loads(0)
             installStatus = L("setup.downloading", item.name, "\(i + 1)", "\(items.count)")
             let base = Double(i), count = Double(items.count)
             installer.onProgress = { p in
-                Task { @MainActor in AppModel.shared.installProgress = (base + p) / count }
+                Task { @MainActor in
+                    let m = AppModel.shared
+                    guard case .loads(let before) = m.parts[item.binaryName] else { return }   // a late word from a finished download
+                    m.installProgress = (base + p) / count
+                    if before != Int(p * 100) { m.parts[item.binaryName] = .loads(Int(p * 100)) }
+                }
             }
             do {
                 try await installer.install(item)
+                parts[item.binaryName] = .done
             } catch {
-                installError = "\(item.name): \(error.localizedDescription)"
-                break
+                // The others come from elsewhere and may well arrive; only without any internet there is no point.
+                parts[item.binaryName] = .failed
+                installError = ToolInstaller.words(error)
+                if (error as? URLError)?.code == .notConnectedToInternet {
+                    for rest in items[i...] { parts[rest.binaryName] = .failed }
+                    break
+                }
             }
         }
         installProgress = 1
@@ -414,7 +431,7 @@ final class AppModel {
                 try? FileManager.default.removeItem(at: y)
             }
         } catch {
-            message = error.localizedDescription
+            message = ToolInstaller.words(error)
         }
         await refreshTools()
         let after = tools.ytdlpVersion ?? ""
@@ -548,19 +565,10 @@ final class AppModel {
             // Clicking through the pictures doesn't ask about each of them.
             if pause > 0 { try? await Task.sleep(for: .seconds(pause)) }
             if Task.isCancelled { return }
-            var worked = false
-            let session = account.lend(for: url)
-            let args = YTDLP.analyzeArgs(url: url, o: options, tools: tools, session: session)
-            defer { if let session { account.takeBack(session, worked: worked) } }
             do {
-                let r = try await ProcessRunner.run(ytdlp, args, environment: ToolLocator.environment)
-                worked = r.status == 0
+                let data = try await inquire(url, options, ytdlp)
                 if Task.isCancelled { return }
-                if r.status == 0 {
-                    try accept(r.stdout, for: url)
-                } else {
-                    analyzeError = YTDLP.friendlyError(r.stderr, signedIn: session != nil)
-                }
+                try accept(data, for: url)
             } catch {
                 if !Task.isCancelled { analyzeError = error.localizedDescription }
             }
@@ -572,6 +580,32 @@ final class AppModel {
     }
 
     private static let fresh: TimeInterval = 30 * 60
+
+    /// Until then YouTube is asked with the account at once: it has just taken this network for a robot's.
+    @ObservationIgnored private var refusedUntil = Date.distantPast
+    /// The videos that YouTube shows only to somebody it knows.
+    @ObservationIgnored private var onlyKnown: Set<String> = []
+
+    /// Asks the engine about one link; the account comes in only where nothing else helps.
+    private func inquire(_ url: String, _ o: DownloadOptions, _ ytdlp: URL) async throws -> Data {
+        let known = account.signedIn && YouTubeAccount.isYouTube(url) || o.cookies.isUsable
+        if known, YTDLP.asksAlone(url, playlist: o.playlist), Date() > refusedUntil, !onlyKnown.contains(lookKey(url)) {
+            var nobody = o
+            nobody.cookies = .none
+            let r = try await ProcessRunner.run(ytdlp, YTDLP.analyzeArgs(url: url, o: nobody, tools: tools), environment: ToolLocator.environment)
+            try Task.checkCancellation()
+            if r.status == 0 { return r.stdout }
+            guard YTDLP.needsAccount(r.stderr) else { throw EngineError(text: YTDLP.friendlyError(r.stderr)) }
+            if r.stderr.contains("not a bot") { refusedUntil = Date().addingTimeInterval(Self.fresh) } else { onlyKnown.insert(lookKey(url)) }
+        }
+        let session = account.lend(for: url)
+        var worked = false
+        defer { if let session { account.takeBack(session, worked: worked) } }
+        let r = try await ProcessRunner.run(ytdlp, YTDLP.analyzeArgs(url: url, o: o, tools: tools, session: session), environment: ToolLocator.environment)
+        worked = r.status == 0
+        guard worked else { throw EngineError(text: YTDLP.friendlyError(r.stderr, signedIn: session != nil)) }
+        return r.stdout
+    }
 
     /// Shows what the engine has found out about a link.
     func accept(_ analysis: Data, for url: String) throws {
@@ -1386,14 +1420,9 @@ final class AppModel {
         guard let ytdlp = tools.ytdlp else { throw EngineError(text: L("e.engineMissing")) }
         var one = options
         one.playlist = false
-        let session = account.lend(for: v.link)
-        var worked = false
-        defer { if let session { account.takeBack(session, worked: worked) } }
-        let r = try await ProcessRunner.run(ytdlp, YTDLP.analyzeArgs(url: v.link, o: one, tools: tools, session: session), environment: ToolLocator.environment)
-        worked = r.status == 0
-        guard worked else { throw EngineError(text: YTDLP.friendlyError(r.stderr, signedIn: session != nil)) }
-        remember(r.stdout, try YTDLP.parseInfo(r.stdout), key)
-        return r.stdout
+        let data = try await inquire(v.link, one, ytdlp)
+        remember(data, try YTDLP.parseInfo(data), key)
+        return data
     }
 
     /// A saved video opens in the player the Mac has for such files, whichever the user has chosen there, or in the app's own one.
@@ -1689,6 +1718,7 @@ final class AppModel {
         // The list wasn't analysed, so the user couldn't choose: leave out what is already there.
         task.skipsDownloaded = isPlaylist && info == nil && o.skipDownloaded
         task.infoJSON = infoFile
+        task.needsAccount = onlyKnown.contains(lookKey(url)) || Date() < refusedUntil
         task.destination = d
         if o.clip != nil, o.mode != .audioOnly, let look, let info {
             // Some sites don't say which formats have a picture; their best one comes last.

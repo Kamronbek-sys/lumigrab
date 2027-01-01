@@ -30,7 +30,7 @@
 - Up to 8K and 60 fps; AV1, VP9, H.264; MKV, MP4, WebM.
 - Each quality gets its own file (`Video [id] [720p H.264].mp4`, `Video [id] [2160p60 HDR10 VP9].mkv`); nothing is overwritten.
 - Only a part of a video: drag two handles, type the times or pick a chapter. Nothing is re-encoded, so HDR stays; the part begins at the nearest clean frame, up to a few seconds early.
-- Videos dubbed into several languages: pick the audio language in one click; it's used for the next dubbed videos too.
+- Videos dubbed into several languages are played and downloaded in the language of the Mac; a video that hasn't got it comes in its original one. Another language, or always the original, is one click away and is used for the next dubbed videos too.
 - A pasted link is analyzed at once; several links are downloaded one after another with the same settings.
 - Drag a finished file from the list into Finder or another app.
 
@@ -77,7 +77,7 @@
 - Download at night (the queue starts at 2:00), and put the Mac to sleep or quit when everything is done, with a minute to say no.
 - The Mac doesn't go to sleep by itself while something is downloading or converting (the screen may still turn off).
 - Cover art, metadata, chapters, SponsorBlock.
-- Sign in to YouTube inside the app for “confirm you're not a bot”, age-restricted and members-only videos (only YouTube's cookies are kept, in a file nobody else on the Mac can read), or use a browser's cookies.
+- Sign in to YouTube inside the app for “confirm you're not a bot”, age-restricted and members-only videos (only YouTube's cookies are kept, in a file nobody else on the Mac can read), or use a browser's cookies. A single video is asked for without the account first, and with it only where YouTube insists: with an account YouTube offers fewer sizes and languages.
 - When signed in, the account's subscriptions, new videos, Watch later, liked videos, history, playlists and recommendations are in the app. They are only read; nothing is changed on YouTube. Signing out removes them from this Mac.
 
 **Playlists and channels**
@@ -121,6 +121,8 @@ Requires Xcode 26 or later (for Swift 5.10 and the Icon Composer icon).
 ```
 
 The result is `build/Lumigrab.app`, a universal app (arm64 + x86_64), ad-hoc signed.
+
+`./scripts/build.sh --first-launch` makes a copy for trying out the first launch: it asks for its components every time and deletes them when it quits. They lie in a folder of their own, so the installed app keeps its own. `make_dmg.sh` refuses such a copy.
 
 ```bash
 ./scripts/make_dmg.sh
@@ -193,19 +195,19 @@ It checks that English and Uzbek have every key, that translations keep the same
 ./scripts/selftest.sh /tmp/lumigrab-test all "https://www.youtube.com/watch?v=FcEVbVrNIyg"
 ```
 
-Runs the engine without UI: component check, analysis, MP4 / MP3 / manual downloads, HDR → Apple HDR and HDR → SDR. Other steps: `convert`, `pause <url>`, `net <range-url> <no-range-url> <file>` (network outage against a local test server), `dup`, `media <url>`, `subs [url]`, `inspect <files…>`, `logic` (offline checks of the playlist choice, history, speed limit, parts of videos, links, and the player's lists and subtitles), `new` (device presets, library, channels, order of the queue, night, what happens when all is done), `search` (a real search, a channel, one click for a device), `pages` (a real search, a real channel, the news of two channels and a search for channels that go on when more is asked for), `names` (translated names of 20 real videos), `offers` (suggestions from YouTube, channels), `notices` (what notifications say, the number on the Dock icon), `clip <server> <folder>` (saves parts of videos from a local test server), `peek <url> <language>` (compares the predicted formats with the engine's choice without saving anything), `cookies` (the YouTube sign-in with made-up cookies; a retry uses the browser chosen after the failure), `playlist`, `nested <channel analysis .json>`, `limit <url>`.
+Runs the engine without UI: component check, analysis, MP4 / MP3 / manual downloads, HDR → Apple HDR and HDR → SDR. Other steps: `convert`, `pause <url>`, `net <range-url> <no-range-url> <file>` (network outage against a local test server), `dup`, `media <url>`, `subs [url]`, `inspect <files…>`, `logic` (offline checks of the playlist choice, history, speed limit, parts of videos, links, and the player's lists and subtitles), `new` (device presets, library, channels, order of the queue, night, what happens when all is done), `search` (a real search, a channel, one click for a device), `pages` (a real search, a real channel, the news of two channels and a search for channels that go on when more is asked for), `names` (translated names of 20 real videos), `heard` (a video in two languages downloaded from this Mac: which sound the file got), `cookies` (the sign-in, with made-up cookies: when the account is used and when not), `offers` (suggestions from YouTube, channels), `notices` (what notifications say, the number on the Dock icon), `clip <server> <folder>` (saves parts of videos from a local test server), `peek <url> <language>` (compares the predicted formats with the engine's choice without saving anything), `cookies` (the YouTube sign-in with made-up cookies; a retry uses the browser chosen after the failure), `playlist`, `nested <channel analysis .json>`, `limit <url>`.
 
 ```bash
 ./scripts/encodetest.sh /tmp/lumigrab-enc <any video file>
 ```
 
-Encodes test clips (SDR and synthetic HDR10) into every container / codec combination and checks each result with ffprobe and AVFoundation.
+Encodes test clips (SDR with subtitles and chapters, and synthetic HDR10) into every container / codec combination and checks each result with ffprobe and AVFoundation.
 
 ```bash
 ./scripts/clicktest.sh
 ```
 
-Clicks through the app's real window, outside the screen: the sidebar, choosing and ticking videos with Shift and Command, the small panels of the settings, typed times and pasted links; and checks that pages fit without scrolling and never push the window wider. Groups: `list`, `videos`, `fit`, `settings`, `paste`, `offers` (the suggestions below the search field), `channel` (the window where a channel is added), `endless` (searches and channels that go on while they are scrolled, with `tests/fakeengine.py` in place of the engine), `titles` (names in the language of the Mac), `news` (what is new in several channels, down to their first videos), `others` (the videos beside a link, the channels found by name), and with a video given `player`, `extras`, `stopped`, `first` and `online` (the player).
+Clicks through the app's real window, outside the screen: the sidebar, choosing and ticking videos with Shift and Command, the small panels of the settings, typed times and pasted links; and checks that pages fit without scrolling and never push the window wider. Groups: `list`, `videos`, `fit`, `settings`, `paste`, `offers` (the suggestions below the search field), `channel` (the window where a channel is added), `endless` (searches and channels that go on while they are scrolled, with `tests/fakeengine.py` in place of the engine), `titles` (names in the language of the Mac), `news` (what is new in several channels, down to their first videos), `links`, `topics`, `makers`, `account`, `about`, `others` (the videos beside a link, the channels found by name), and with a video given `player`, `extras`, `stopped`, `first` and `online` (the player).
 
 Two groups can run in any language, to see that its words fit: `fit`, and `words` (no word of the app is cut or pressed too small):
 
@@ -238,6 +240,12 @@ Renders the installer's screens in the given languages.
 ```
 
 Checks the installer in a temporary folder and in a window nobody sees: copying, replacing an older version, the chosen language, every step. Nothing is installed.
+
+```bash
+bash scripts/setuptest.sh [out-dir]
+```
+
+The first launch, with a home folder of its own and a small site on this Mac that breaks off in the middle of a file: the download goes on from there, a component that fails does not hold up the others, and the window fits at its smallest in all 37 languages.
 
 ```bash
 ./scripts/showcase.sh dist/screenshots ru

@@ -34,6 +34,8 @@ struct WatchTest {
         w.say = { print("    says: \($0)") }
         return (w, window)
     }
+    /// A film on the disk: the one teststream.py has made, or any other.
+    static var film: String { ProcessInfo.processInfo.environment["WATCH_FILE"] ?? folder.appending(path: "film.mp4").path }
     static func video(_ name: String) -> Watch.Item { var v = FoundVideo(link: name + ".json"); v.title = name; return .video(v) }
 
     static func main() async {
@@ -41,13 +43,14 @@ struct WatchTest {
         NSApplication.shared.setActivationPolicy(.accessory)
         folder = URL(fileURLWithPath: CommandLine.arguments[1])
         MacLanguages.told = []   // what this Mac speaks must not change the results
-        let steps = CommandLine.arguments.count > 2 ? Array(CommandLine.arguments[2...]) : ["quality", "voices", "sound", "again", "file"]
+        let steps = CommandLine.arguments.count > 2 ? Array(CommandLine.arguments[2...]) : ["quality", "voices", "mac", "mixed", "sound", "again", "sizes", "swap", "file", "held", "boxes"]
         for step in steps {
             print("== \(step)")
             switch step {
             case "quality": await quality()
             case "voices": await voices()
             case "mac": await mac()
+            case "ears": await ears()
             case "mixed": await mixed()
             case "sound": await sound()
             case "again": await again()
@@ -188,6 +191,33 @@ struct WatchTest {
         window.close()
     }
 
+    /// What the player itself has selected, not what the app believes.
+    static func playing(_ w: Watch) async -> String {
+        func find(_ l: CALayer?) -> AVPlayer? { (l as? AVPlayerLayer)?.player ?? l?.sublayers?.lazy.compactMap(find).first }
+        guard let item = find(w.screen.layer)?.currentItem, let g = try? await item.asset.loadMediaSelectionGroup(for: .audible) else { return "-" }
+        return item.currentMediaSelection.selectedMediaOption(in: g)?.extendedLanguageTag ?? "-"
+    }
+
+    /// A real video with many languages (dubbed.json) on this Mac as it is: nothing about the languages is made up.
+    static func ears() async {
+        MacLanguages.told = nil
+        defer { MacLanguages.told = [] }
+        print("  this Mac: \(MacLanguages.near)")
+        let (w, window) = make()
+        w.open(video("dubbed"))
+        _ = await wait(20) { w.phase == .ready && w.time > 1 }
+        print("  offered \(w.voices.map { ($0.language ?? "?") + ($0.original ? "*" : "") })")
+        check(await playing(w) == w.usualVoice?.language, "opens in \(await playing(w)), the rule says \(w.usualVoice?.language ?? "-")")
+        for q in [480, 1080] {
+            w.setQuality(q)
+            _ = await wait(20) { !w.changingQuality }
+            try? await Task.sleep(for: .seconds(1))
+            check(await playing(w) == w.usualVoice?.language, "\(q)p: \(await playing(w))")
+        }
+        w.close()
+        window.close()
+    }
+
     /// The sound and the subtitles in the language of the Mac, without a click.
     static func mac() async {
         defer { MacLanguages.told = [] }
@@ -196,7 +226,7 @@ struct WatchTest {
         let (w, window) = make()
         var said: [String] = []
         w.say = { said.append($0) }
-        for (langs, voice, words, translated) in [(["ru-UZ", "uz"], "ru", "ru", false), (["it-IT"], "it", "it", true), (["uz-UZ"], "en", "uz", true), (["uz-UZ", "fr-CA"], "fr", "uz", true), (["ko-KR"], "en", "-", false)] {
+        for (langs, voice, words, translated) in [(["ru-UZ", "uz"], "ru", "ru", false), (["it-IT"], "it", "it", true), (["uz-UZ"], "en", "uz", true), (["uz-UZ", "fr-CA"], "en", "uz", true), (["ko-KR"], "en", "-", false)] {
             MacLanguages.told = langs
             await opened(w, "dubbed")
             check(heard(w) == voice, "\(langs): the sound is \(heard(w))")
@@ -341,10 +371,10 @@ struct WatchTest {
         window.close()
     }
 
-    /// Every box macOS can't open itself, made out of WATCH_FILE with ffmpeg.
+    /// Every box macOS can't open itself, made out of one film with ffmpeg.
     static func boxes() async {
         let bin = ToolLocator.binDir, dir = FileManager.default.temporaryDirectory.appending(path: "boxes-\(UUID().uuidString)")
-        guard let path = ProcessInfo.processInfo.environment["WATCH_FILE"] else { return check(false, "WATCH_FILE") }
+        let path = film
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         try? Data(";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1\nSTART=0\nEND=6\ntitle=Boşi\n[CHAPTER]\nTIMEBASE=1/1\nSTART=6\nEND=20\ntitle=Davomi\n".utf8).write(to: dir.appending(path: "c.txt"))
@@ -441,7 +471,7 @@ struct WatchTest {
 
     static func file() async {
         let (w, window) = make()
-        guard let path = ProcessInfo.processInfo.environment["WATCH_FILE"], let f = SavedFile(path: path, key: nil) else { return check(false, "WATCH_FILE") }
+        guard let f = SavedFile(path: film, key: nil) else { return check(false, "no film.mp4") }
         w.tools = {
             var t = Tools()
             t.ffmpeg = ToolLocator.binDir.appending(path: "ffmpeg"); t.ffprobe = ToolLocator.binDir.appending(path: "ffprobe")

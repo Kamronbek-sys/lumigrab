@@ -288,7 +288,7 @@
   "how.3": "Kliknij „Pobierz”",
   "how.note": "Jeśli wybierzesz tylko wideo, najlepsze audio zostanie dodane automatycznie. Dwukrotne kliknięcie wiersza od razu go pobiera.",
   "ml.title": "Języki ścieżek dźwiękowych w tym wideo: %@",
-  "ml.how": "Domyślnie pobierany jest język oryginalny. Aby wybrać inny: kliknij wiersz wideo, przytrzymaj Command i kliknij wiersz audio w danym języku (kolumna „Język”), a potem kliknij „Pobierz”.",
+  "ml.how": "Aby wybrać inny: kliknij wiersz wideo, przytrzymaj Command i kliknij wiersz audio w danym języku (kolumna „Język”), a potem kliknij „Pobierz”.",
   "ml.showAudio": "Pokaż wiersze audio",
   "pl.selected": "Wybrano: %@",
   "pl.downloaded": "Już pobrano: %@",

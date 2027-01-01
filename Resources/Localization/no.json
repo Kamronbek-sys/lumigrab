@@ -288,7 +288,7 @@
   "how.3": "Klikk på «Last ned»",
   "how.note": "Velger du bare en video, legges den beste lyden til automatisk. Dobbeltklikk på en rad for å laste den ned med en gang.",
   "ml.title": "Denne videoen har %@ lydspråk",
-  "ml.how": "Som standard lastes originalspråket ned. For et annet språk: klikk på en videorad, hold nede Kommando og klikk på lydraden på ønsket språk (se kolonnen «Språk»), og klikk så på «Last ned».",
+  "ml.how": "For et annet språk: klikk på en videorad, hold nede Kommando og klikk på lydraden på ønsket språk (se kolonnen «Språk»), og klikk så på «Last ned».",
   "ml.showAudio": "Vis lydrader",
   "pl.selected": "Valgt: %@",
   "pl.downloaded": "Allerede lastet ned: %@",

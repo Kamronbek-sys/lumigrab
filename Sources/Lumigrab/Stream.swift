@@ -188,6 +188,16 @@ enum MacLanguages {
         return mac.prefix(1) + [Localizer.shared.locale.identifier.replacingOccurrences(of: "_", with: "-")] + mac.dropFirst()
     }
 
+    /// The language of the system: a video is heard in it if it can be.
+    static var main: String? { near.first }
+
+    /// The engine's words for that language, the closest first.
+    static var filters: [String] {
+        guard let main, main.range(of: "^[A-Za-z0-9-]+$", options: .regularExpression) != nil else { return [] }
+        let all = names(main)
+        return all.map { $0.contains("-") ? "[language=\($0)]" : "[language~='^\($0)(-|$)']" } + (all.contains { $0.hasPrefix("zh-") } ? ["[language=zh]"] : [])
+    }
+
     /// The one in a language, however it is written there.
     static func first<T>(_ language: String, in all: [T], _ of: (T) -> String?) -> T? {
         for n in names(language) {

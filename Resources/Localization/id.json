@@ -288,7 +288,7 @@
   "how.3": "Klik “Unduh”",
   "how.note": "Jika hanya memilih video, audio terbaik ditambahkan otomatis. Klik dua kali sebuah baris untuk langsung mengunduhnya.",
   "ml.title": "Video ini punya %@ bahasa audio",
-  "ml.how": "Secara bawaan, bahasa asli yang diunduh. Untuk bahasa lain: klik baris video, tahan Command lalu klik baris audio dalam bahasa itu (lihat kolom “Bahasa”), kemudian klik “Unduh”.",
+  "ml.how": "Untuk bahasa lain: klik baris video, tahan Command lalu klik baris audio dalam bahasa itu (lihat kolom “Bahasa”), kemudian klik “Unduh”.",
   "ml.showAudio": "Tampilkan baris audio",
   "pl.selected": "Dipilih: %@",
   "pl.downloaded": "Sudah diunduh: %@",

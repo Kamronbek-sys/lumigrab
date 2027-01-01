@@ -288,7 +288,7 @@
   "how.3": "Klikněte na „Stáhnout“",
   "how.note": "Pokud vyberete jen video, nejlepší zvuk se přidá automaticky. Dvojím kliknutím na řádek ho hned stáhnete.",
   "ml.title": "Jazyky zvuku v tomto videu: %@",
-  "ml.how": "Ve výchozím stavu se stahuje původní jazyk. Pro jiný jazyk: klikněte na řádek s videem, podržte Command, klikněte na řádek se zvukem v daném jazyce (viz sloupec „Jazyk“) a pak na „Stáhnout“.",
+  "ml.how": "Pro jiný jazyk: klikněte na řádek s videem, podržte Command, klikněte na řádek se zvukem v daném jazyce (viz sloupec „Jazyk“) a pak na „Stáhnout“.",
   "ml.showAudio": "Zobrazit řádky se zvukem",
   "pl.selected": "Vybráno: %@",
   "pl.downloaded": "Už staženo: %@",

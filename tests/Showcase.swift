@@ -1,8 +1,9 @@
 // Renders feature screenshots for release pages offscreen (no screen access needed): real videos are
 // analysed by the app; the queue shows downloads in different stages.
-// Usage: scripts/showcase.sh <out-dir> [language, default ru] [few|about|pages]
+// Usage: scripts/showcase.sh <out-dir> [language, default ru] [few|about|pages [rest] [free]]
 // With "pages" every page of the app is shown once. $SHOW_FOLDER holds files that the app has downloaded before: they are
-// the finished ones and the library; three more start downloading there. "pages rest" leaves out the first page and the player.
+// the finished ones and the library; three more start downloading there. "rest" leaves out the first page and the player;
+// "free" shows only videos by NASA and Blender Studio and starts one download.
 // With "few" YouTube is asked only twice (one search, one video): five pictures, and nothing in them is made up.
 import AppKit
 import SwiftUI
@@ -144,9 +145,11 @@ struct Showcase {
         let spring = "https://www.youtube.com/watch?v=WhWc3b3KhnY", nature = "https://www.youtube.com/watch?v=LXb3EKWsInQ"
         func wait(_ seconds: Double, _ done: () -> Bool) async { for _ in 0..<Int(seconds * 5) where !done() { try? await Task.sleep(for: .milliseconds(200)) } }
         m.options.outputPath = folder
+        // For pages that anybody may copy: only NASA and Blender Studio, whose videos are free to show, and one download instead of three.
+        let free = CommandLine.arguments.contains("free")
 
         // Found the way the user finds them: the app keeps the lasting address of a channel, not its @name.
-        for link in ["https://www.youtube.com/@BlenderStudio", "https://www.youtube.com/@NASA", "https://www.youtube.com/channel/UCYq-iAOSZBvoUxvfzwKIZWA"] {
+        for link in ["https://www.youtube.com/@BlenderStudio", "https://www.youtube.com/@NASA", "https://www.youtube.com/channel/UCYq-iAOSZBvoUxvfzwKIZWA"].prefix(free ? 2 : 3) {
             do { for c in try await m.picker.find(link).prefix(1) { m.channels.follow(c) } } catch { print("no channel \(link): \(error)") }
         }
         await m.refreshChannels(olderThan: 0)
@@ -197,8 +200,9 @@ struct Showcase {
         m.downloads.speedLimit = 9_000_000; m.downloads.maxConcurrent = 2
         var costa = FoundVideo(link: nature); costa.title = "COSTA RICA IN 4K 60fps HDR (ULTRA HD)"
         costa.cover = URL(string: "https://i.ytimg.com/vi/LXb3EKWsInQ/hq720.jpg")
-        for v in [costa] + news.filter({ v in v.key != costa.key && !saved.contains { $0.key == v.historyKey } }).prefix(2) { m.quick(v, to: .computer) }
-        await wait(120) { m.downloads.tasks.filter { $0.status == .downloading && $0.progress > 0.15 && !$0.speed.isEmpty }.count > 1 }
+        let fresh = news.filter { v in v.key != costa.key && !saved.contains { $0.key == v.historyKey } }
+        for v in free ? Array(fresh.prefix(1)) : [costa] + fresh.prefix(2) { m.quick(v, to: .computer) }
+        await wait(120) { m.downloads.tasks.filter { $0.status == .downloading && $0.progress > 0.15 && !$0.speed.isEmpty }.count > (free ? 0 : 1) }
         m.go(.downloads)
         await shot(MainView(), size: size, to: "\(out)/3-downloads.png")
         for t in m.downloads.tasks where !t.isFinished { m.downloads.cancel(t) }

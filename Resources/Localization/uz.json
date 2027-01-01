@@ -288,7 +288,7 @@
   "how.3": "«Yuklab oliş»ni bosing",
   "how.note": "Faqat video tanlasangiz, eng yaxşi audio özi qöşiladi. Qatorni ikki marta bossangiz, darhol yuklanadi.",
   "ml.title": "Bu videoda %@ ta audio til bor",
-  "ml.how": "Odatda asl til yuklanadi. Boşqa til kerak bölsa: video qatorini bosing, Command'ni bosib turib «Til» ustunidan kerakli tildagi audio qatorini bosing va «Yuklab oliş»ni bosing.",
+  "ml.how": "Boşqa til kerak bölsa: video qatorini bosing, Command'ni bosib turib «Til» ustunidan kerakli tildagi audio qatorini bosing va «Yuklab oliş»ni bosing.",
   "ml.showAudio": "Audio qatorlarini körsatiş",
   "pl.selected": "Tanlandi: %@",
   "pl.downloaded": "Avval yuklangan: %@",

@@ -288,7 +288,7 @@
   "how.3": "“İndir”e tıklayın",
   "how.note": "Yalnızca video seçerseniz en iyi ses otomatik eklenir. Bir satıra çift tıklarsanız hemen indirilir.",
   "ml.title": "Bu videoda %@ ses dili var",
-  "ml.how": "Varsayılan olarak orijinal dil indirilir. Başka bir dil için: bir video satırına tıklayın, Command’ı basılı tutup o dildeki ses satırına tıklayın (“Dil” sütununa bakın), sonra “İndir”e tıklayın.",
+  "ml.how": "Başka bir dil için: bir video satırına tıklayın, Command’ı basılı tutup o dildeki ses satırına tıklayın (“Dil” sütununa bakın), sonra “İndir”e tıklayın.",
   "ml.showAudio": "Ses satırlarını göster",
   "pl.selected": "Seçilen: %@",
   "pl.downloaded": "Zaten indirilmiş: %@",
