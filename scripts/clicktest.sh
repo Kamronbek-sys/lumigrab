@@ -14,7 +14,7 @@ tr '\n' '\0' < build/clicktest-sources.txt | xargs -0 swiftc -Onone -j 6 -parse-
 # macOS loses a made-up click now and then (2 of 720 on a plain button in an empty window),
 # so a failed group is repeated once; a real mistake fails both times.
 result=0
-for group in list videos fit settings paste offers channel endless titles news others ${WATCH_FILE:+player extras stopped} ${WATCH_FOLDER:+first online}; do
+for group in list videos fit settings paste offers channel endless links titles news topics makers account about others ${WATCH_FILE:+player extras stopped} ${WATCH_FOLDER:+first online}; do
   build/lumigrab-clicktest $group || { echo "==> $group once more…"; build/lumigrab-clicktest $group || result=1; }
 done
 exit $result

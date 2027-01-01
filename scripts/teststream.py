@@ -2,7 +2,7 @@
 """A small video site on this Mac for testing the player: nobody else's server is asked for anything.
 
 Usage: scripts/teststream.py <folder> [port]
-Makes videos of coloured bars and tones (once), writes bunny.json, dubbed.json, hdr.json and mixed.json in the shape of
+Makes videos of coloured bars and tones (once), writes film.mp4, bunny.json, dubbed.json, hdr.json and mixed.json in the shape of
 "yt-dlp -J", and serves them on 127.0.0.1 until it is stopped. dubbed has 12 languages, subtitles, chapters and little
 pictures; mixed is dubbed with the sound inside the pictures, one stream for each size and language, as YouTube answers
 when it is asked with an account; hdr is HLG; bunny is short and plain. Needs ffmpeg (the app's own or one in the PATH).
@@ -16,6 +16,7 @@ own = os.path.expanduser("~/Library/Application Support/Lumigrab/bin/ffmpeg")
 ffmpeg = own if os.path.exists(own) else shutil.which("ffmpeg")
 base = f"http://127.0.0.1:{port}"
 SIZES = {144: ("256x144", 30, 120), 360: ("640x360", 30, 500), 480: ("854x480", 30, 900), 720: ("1280x720", 60, 2000), 1080: ("1920x1080", 60, 3500)}
+LARGE = {1440: ("2560x1440", 60, 6000)}  # only hdr has it: it is what a very wide window is for
 LANGS = ["en", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "pl", "pt", "ru"]
 NAMES = dict(zip(LANGS, "English Arabic German Spanish French Hindi Indonesian Italian Japanese Polish Portuguese Russian".split()))
 VIDEOS = {"dubbed": (420, LANGS, False), "bunny": (120, ["en"], False), "hdr": (150, ["en"], True)}
@@ -34,7 +35,7 @@ def picture(name, size, seconds, hdr):
     if os.path.exists(f"{to}/list.m3u8"):
         return
     os.makedirs(to, exist_ok=True)
-    wh, fps, kbit = SIZES[size]
+    wh, fps, kbit = {**SIZES, **LARGE}[size]
     codec = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"]
     if hdr:
         codec = ["-c:v", "libx265", "-preset", "ultrafast", "-pix_fmt", "yuv420p10le", "-tag:v", "hvc1",
@@ -104,8 +105,8 @@ def describe(name, seconds, langs, hdr):
         title = NAMES[l] + (", original" if i == 0 and len(langs) > 1 else "")
         master.append(f'#EXT-X-MEDIA:URI="a-{l}/list.m3u8",TYPE=AUDIO,GROUP-ID="a",NAME="{title}",DEFAULT={"YES" if i == 0 else "NO"},AUTOSELECT=YES,LANGUAGE="{l}"')
     formats = []
-    for size, (wh, fps, kbit) in SIZES.items():
-        codec, kind = ("hvc1.2.4.L123.B0", "HLG") if hdr else ("avc1.64002A", "SDR")
+    for size, (wh, fps, kbit) in {**SIZES, **(LARGE if hdr else {})}.items():
+        codec, kind = (f"hvc1.2.4.L{150 if size in LARGE else 123}.B0", "HLG") if hdr else ("avc1.64002A", "SDR")
         master += [f'#EXT-X-STREAM-INF:BANDWIDTH={(kbit + 110) * 1100},CODECS="{codec},mp4a.40.2",RESOLUTION={wh},FRAME-RATE={fps},VIDEO-RANGE={kind},AUDIO="a"', f"v{size}/list.m3u8"]
         formats.append({"format_id": str(size), "protocol": "m3u8_native", "ext": "mp4", "vcodec": codec, "acodec": "none", "width": int(wh.split("x")[0]), "height": size, "fps": fps,
                         "tbr": kbit, "url": f"{here}/v{size}/list.m3u8", "manifest_url": f"{here}/hls_variant.m3u8", "dynamic_range": "HLG" if hdr else "SDR"})
@@ -163,7 +164,7 @@ class Site(http.server.SimpleHTTPRequestHandler):
 if not ffmpeg:
     sys.exit("ffmpeg is missing")
 with ThreadPoolExecutor(3) as pool:
-    jobs = [pool.submit(picture, n, s, t, h) for n, (t, _, h) in VIDEOS.items() for s in SIZES]
+    jobs = [pool.submit(picture, n, s, t, h) for n, (t, _, h) in VIDEOS.items() for s in [*SIZES, *(LARGE if h else [])]]
     jobs += [pool.submit(sound, n, i, l, t) for n, (t, langs, _) in VIDEOS.items() for i, l in enumerate(langs)]
     for j in jobs:
         j.result()
@@ -172,6 +173,8 @@ for n, (t, langs, h) in VIDEOS.items():
 with ThreadPoolExecutor(3) as pool:
     list(pool.map(lambda x: together(*x), [(s, l) for s in MIXED[1] for l in MIXED[0]]))
 describe_mixed()
+if not os.path.exists(f"{folder}/film.mp4"):  # 20 seconds: the clicks on the player count on it
+    run("-i", f"{folder}/bunny/v720/v.mp4", "-i", f"{folder}/bunny/a-en/sound.m4a", "-map", "0:v", "-map", "1:a", "-t", 20, "-c", "copy", f"{folder}/film.mp4")
 print(f"ready: WATCH_FOLDER={folder}", flush=True)
 if port:
     http.server.ThreadingHTTPServer(("127.0.0.1", port), Site).serve_forever()

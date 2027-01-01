@@ -1,5 +1,8 @@
 #!/bin/bash
 # Builds Lumigrab.app into ./build
+#   ./scripts/build.sh                  the app as people get it
+#   ./scripts/build.sh --first-launch   a copy for trying out the first launch: it begins with "Let's get Lumigrab ready"
+#                                       every time and deletes its components when it quits. make_dmg.sh refuses it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,6 +15,7 @@ python3 scripts/check_l10n.py
 
 echo "==> Compiling (release, universal: Apple Silicon + Intel)…"
 ARCHS=(--arch arm64 --arch x86_64)
+if [[ "${1:-}" == "--first-launch" ]]; then ARCHS=(-Xswiftc -DFIRST_LAUNCH_EVERY_TIME --scratch-path "$BUILD_DIR/swiftpm-first-launch"); fi
 swift build -c release "${ARCHS[@]}"
 BIN="$(swift build -c release "${ARCHS[@]}" --show-bin-path)/$APP_NAME"
 
