@@ -242,7 +242,7 @@ Renders the installer's screens in the given languages.
 Checks the installer in a temporary folder and in a window nobody sees: copying, replacing an older version, the chosen language, every step. Nothing is installed.
 
 ```bash
-./scripts/setuptest.sh [out-dir]
+bash scripts/setuptest.sh [out-dir]
 ```
 
 The first launch, with a home folder of its own and a small site on this Mac that breaks off in the middle of a file: the download goes on from there, a component that fails does not hold up the others, and the window fits at its smallest in all 37 languages.
